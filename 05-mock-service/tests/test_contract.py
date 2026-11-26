@@ -1,0 +1,78 @@
+"""Pruebas del contrato de la API (no necesitan el modelo real)."""
+import io
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+import app.main as m
+
+BASIC = ("u", "p")
+
+
+class FakeDetector:
+    def predict(self, img):
+        return "DEFECTO", 0.91, [{"bbox": [1, 2, 3, 4], "score": 0.91, "label": "oxido"}]
+
+
+@pytest.fixture(autouse=True)
+def cfg(monkeypatch):
+    monkeypatch.setattr(m, "API_USER", "u")
+    monkeypatch.setattr(m, "API_PASS", "p")
+    monkeypatch.setattr(m, "INFO_TOKEN", "tok")
+    monkeypatch.setattr(m, "get_detector", lambda: FakeDetector())
+
+
+client = TestClient(m.app)
+
+
+def png():
+    b = io.BytesIO()
+    Image.new("RGB", (40, 20)).save(b, "PNG")
+    return {"file": ("x.png", b.getvalue(), "image/png")}
+
+
+def test_health_publico():
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}
+
+
+def test_info_requiere_auth():
+    assert client.get("/info").status_code == 401
+    assert client.get("/info", auth=("u", "mal")).status_code == 401
+
+
+def test_info_basic_y_bearer():
+    for kw in ({"auth": BASIC}, {"headers": {"Authorization": "Bearer tok"}}):
+        r = client.get("/info", **kw)
+        assert r.status_code == 200
+        assert {"team", "station", "version", "mode", "model", "timestamp"} <= r.json().keys()
+
+
+def test_predict_sin_auth():
+    assert client.post("/predict", files=png()).status_code == 401
+
+
+def test_predict_modo_a(monkeypatch):
+    monkeypatch.setattr(m, "MODE", "a")
+    d = client.post("/predict", files=png(), auth=BASIC).json()
+    assert d["verdict"] in ("OK", "DEFECTO") and 0 <= d["confidence"] <= 1
+    assert d["mode"] == "a" and d["image_size"] == [40, 20] and "inference_ms" in d
+    assert "detections" not in d
+
+
+def test_predict_modo_b_sin_label(monkeypatch):
+    monkeypatch.setattr(m, "MODE", "b")
+    det = client.post("/predict", files=png(), auth=BASIC).json()["detections"][0]
+    assert det["bbox"] == [1, 2, 3, 4] and "label" not in det
+
+
+def test_predict_modo_c_con_label(monkeypatch):
+    monkeypatch.setattr(m, "MODE", "c")
+    det = client.post("/predict", files=png(), auth=BASIC).json()["detections"][0]
+    assert det["label"] == "oxido"
+
+
+def test_predict_archivo_invalido():
+    r = client.post("/predict", files={"file": ("x.txt", b"hola", "text/plain")}, auth=BASIC)
+    assert r.status_code == 400

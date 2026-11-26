@@ -1,8 +1,8 @@
 services:
-  mock:
+  inference:
     build: .
-    image: pc10-mock-service:1.0.0
-    ports: ["8000:8000"]
-    environment:
-      INFO_TOKEN: ${INFO_TOKEN:?set INFO_TOKEN in .env}
+    ports: ["127.0.0.1:8000:8000"]
+    env_file: .env
+    volumes:
+      - ../03-models:/models:ro   # aquí va best.pt; cambiar el modelo no requiere reconstruir la imagen
     restart: unless-stopped
