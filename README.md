@@ -1,3 +1,22 @@
+# IMACASA · PC10 Montaje · Entrega 2
+
+Inspección de machetes con YOLOv8n (modo b: veredicto + cajas).
+
+| Qué | Dónde |
+|---|---|
+| API de inferencia, Docker, túnel, interfaz | `05-mock-service/` (ver su README) |
+| Peso entrenado, registro y evaluación | `03-models/` |
+| CI | `.github/workflows/ci.yml` |
+| Reporte (plan de desarrollo) | `report/reporte.md` |
+| UI de planta (PC10 usa el modelo real; PC08/PC12 simulados) | `01-ui/` |
+| Imágenes para la prueba en vivo | `examples/` |
+
+Para la UI con el modelo real: levantar primero `05-mock-service` y luego `01-ui` (lee usuario y clave de `05-mock-service/.env`).
+
+---
+
+## Anexo: documentación del Checkpoint 1 (histórica)
+
 # IMACASA · PC10 Montaje · Equipo Planta (G2)
 
 Checkpoint 1 de *Ingeniería de la IA* (PBL): inspección visual de defectos asistida por IA en la línea de machetes de IMACASA.

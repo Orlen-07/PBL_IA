@@ -1,6 +1,6 @@
-fastapi
-uvicorn[standard]
-python-multipart
-pillow
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+pillow>=10
 numpy
-ultralytics
+ultralytics==8.4.225

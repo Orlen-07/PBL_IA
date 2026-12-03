@@ -1,33 +1,56 @@
-"""Servicio de inferencia PC10 (Entrega 2): /health, /info, /predict + página de demo en /."""
+"""Servicio de inferencia PC10 (Entrega 2): /health, /info, /predict, trazabilidad y página de demo."""
 import base64
+import hashlib
 import io
+import json
+import logging
 import os
 import secrets
 import time
+import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
+from pydantic import BaseModel, Field
 
 from .detector import Detector
 
 API_USER = os.getenv("API_USER", "pc10")
 API_PASS = os.getenv("API_PASS", "")
 INFO_TOKEN = os.getenv("INFO_TOKEN", "")
-MODE = os.getenv("MODE", "a")  # a | b | c
+MODE = os.getenv("MODE", "b")  # el modelo localiza una sola clase de defecto: modo b
 TEAM = os.getenv("TEAM_NAME", "Planta (Equipo 02)")
 STATION = os.getenv("STATION", "PC10")
-VERSION = os.getenv("MODEL_VERSION", "2.0.0")
-MODEL_NAME = os.getenv("MODEL_NAME", "yolov8n-placeholder")
 MODEL_PATH = os.getenv("MODEL_PATH", "/models/best.pt")
-IMGSZ = int(os.getenv("IMGSZ", "640"))
+REGISTRY_PATH = os.getenv("REGISTRY_PATH", "/models/registry.json")
+IMGSZ = int(os.getenv("IMGSZ", "960"))
 THRESHOLD = float(os.getenv("DEFECT_THRESHOLD", "0.25"))
+REVIEW_LOW = float(os.getenv("REVIEW_LOW", "0.10"))
+REVIEW_HIGH = float(os.getenv("REVIEW_HIGH", "0.50"))
+LOG_DIR = Path(os.getenv("LOG_DIR", "/data"))
+SAVE_IMAGES = os.getenv("SAVE_IMAGES", "0") == "1"
 MAX_BYTES = 10 * 1024 * 1024
 
-app = FastAPI(title="IMACASA PC10 - inferencia")
+log = logging.getLogger("inference")
 _detector = None
+
+
+def model_meta() -> dict:
+    """Identifica el peso cargado por su SHA-256 y lo busca en el registro de modelos."""
+    path = Path(MODEL_PATH)
+    sha = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+    try:
+        models = json.loads(Path(REGISTRY_PATH).read_text(encoding="utf-8"))["models"]
+    except (OSError, ValueError, KeyError):
+        models = []
+    entry = next((m for m in models if m.get("sha256") == sha), {})
+    return {"model": entry.get("name", "no-registrado"), "version": entry.get("model_version", "no-registrado"),
+            "model_sha256": sha, "data_version": entry.get("data_version", "no-registrado")}
 
 
 def get_detector():
@@ -37,20 +60,48 @@ def get_detector():
     return _detector
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    try:
+        get_detector()  # se carga al arrancar para que la primera pieza no espere
+    except Exception:
+        log.exception("No se pudo cargar el modelo")
+    yield
+
+
+app = FastAPI(title="IMACASA PC10 - inferencia", lifespan=lifespan)
+
+
 def auth(request: Request):
-    """Acepta Basic (usuario:contraseña) y Bearer (token del CP1)."""
+    """Acepta Basic (usuario:contraseña) y Bearer (token)."""
     h, ok = request.headers.get("authorization", ""), False
     if h.startswith("Basic ") and API_PASS:
         try:
             u, p = base64.b64decode(h[6:]).decode().split(":", 1)
-            ok = secrets.compare_digest(u, API_USER) and secrets.compare_digest(p, API_PASS)
-        except Exception:
+            user_ok = secrets.compare_digest(u.encode(), API_USER.encode())
+            ok = secrets.compare_digest(p.encode(), API_PASS.encode()) and user_ok
+        except (ValueError, UnicodeDecodeError):
             ok = False
     elif h.startswith("Bearer ") and INFO_TOKEN:
-        ok = secrets.compare_digest(h[7:], INFO_TOKEN)
+        ok = secrets.compare_digest(h[7:].encode(), INFO_TOKEN.encode())
     if not ok:
-        raise HTTPException(401, "Unauthorized",
-                            headers={"WWW-Authenticate": 'Basic realm="imacasa"'})
+        raise HTTPException(401, "Unauthorized", headers={"WWW-Authenticate": 'Basic realm="imacasa"'})
+
+
+def append_log(name: str, record: dict) -> None:
+    try:
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        with (LOG_DIR / name).open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        log.warning("No se pudo escribir %s en %s", name, LOG_DIR)
+
+
+def read_log(name: str) -> list[dict]:
+    try:
+        return [json.loads(x) for x in (LOG_DIR / name).read_text(encoding="utf-8").splitlines() if x]
+    except OSError:
+        return []
 
 
 @app.get("/health")
@@ -60,34 +111,78 @@ def health():
 
 @app.get("/info", dependencies=[Depends(auth)])
 def info():
-    # Claves en inglés y español: se puede dejar una sola cuando se confirme el formato.
-    return {"team": TEAM, "equipo": TEAM, "station": STATION, "estacion": STATION,
-            "version": VERSION, "mode": MODE, "modo": MODE,
-            "model": MODEL_NAME, "modelo": MODEL_NAME,
+    return {"team": TEAM, "station": STATION, "mode": MODE, "threshold": THRESHOLD, **model_meta(),
             "timestamp": datetime.now(timezone.utc).isoformat()}
 
 
 @app.post("/predict", dependencies=[Depends(auth)])
-def predict(file: UploadFile = File(...)):
+def predict(response: Response, file: UploadFile = File(...)):
     raw = file.file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise HTTPException(413, "Imagen mayor a 10 MB")
     try:
-        img = Image.open(io.BytesIO(raw)).convert("RGB")
-    except (UnidentifiedImageError, OSError):
-        raise HTTPException(400, "El archivo no es una imagen válida")
+        img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+        raise HTTPException(400, "El archivo no es una imagen válida") from None
     det = get_detector()
     if det is None:
         raise HTTPException(503, "Modelo no cargado")
     t0 = time.perf_counter()
-    verdict, conf, dets = det.predict(img)
+    verdict, conf, dets, top = det.predict(img)
+    ms = round((time.perf_counter() - t0) * 1000, 1)
+
     out = {"verdict": verdict, "confidence": round(conf, 4), "mode": MODE}
     if MODE in ("b", "c"):
-        out["detections"] = [d if MODE == "c" else {k: v for k, v in d.items() if k != "label"}
-                             for d in dets]
+        out["detections"] = [d if MODE == "c" else {k: v for k, v in d.items() if k != "label"} for d in dets]
     out["image_size"] = list(img.size)
-    out["inference_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+    out["inference_ms"] = ms
+
+    # Trazabilidad en cabeceras y bitácora: el cuerpo respeta el contrato.
+    rid, meta = uuid.uuid4().hex, model_meta()
+    review = REVIEW_LOW <= top < REVIEW_HIGH
+    response.headers["X-Request-ID"] = rid
+    response.headers["X-Model-Version"] = meta["version"]
+    response.headers["X-Needs-Review"] = "1" if review else "0"
+    sha = hashlib.sha256(raw).hexdigest()
+    append_log("predictions.jsonl", {"request_id": rid, "ts": datetime.now(timezone.utc).isoformat(),
+                                     "image_sha256": sha, "verdict": verdict, "top_score": round(top, 4),
+                                     "needs_review": review, "inference_ms": ms, **meta})
+    if SAVE_IMAGES:
+        try:
+            (LOG_DIR / "images").mkdir(parents=True, exist_ok=True)
+            img.save(LOG_DIR / "images" / f"{rid}.jpg", quality=92)
+        except OSError:
+            log.warning("No se pudo guardar la imagen %s", rid)
     return out
+
+
+class Feedback(BaseModel):
+    request_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    true_verdict: Literal["OK", "DEFECTO"]
+    notes: str = Field("", max_length=400)
+
+
+@app.post("/feedback", status_code=201, dependencies=[Depends(auth)])
+def feedback(body: Feedback):
+    """QA confirma o corrige el veredicto (humano en el bucle)."""
+    if not any(p["request_id"] == body.request_id for p in read_log("predictions.jsonl")):
+        raise HTTPException(404, "request_id desconocido")
+    append_log("feedback.jsonl", {"ts": datetime.now(timezone.utc).isoformat(), **body.model_dump()})
+    return {"saved": True}
+
+
+@app.get("/stats", dependencies=[Depends(auth)])
+def stats(last: int = 200):
+    preds = read_log("predictions.jsonl")[-max(1, min(last, 5000)):]
+    verdicts = {p["request_id"]: p["verdict"] for p in read_log("predictions.jsonl")}
+    fb = {f["request_id"]: f["true_verdict"] for f in read_log("feedback.jsonl")}
+    n = len(preds)
+    return {"n": n,
+            "defect_rate": round(sum(p["verdict"] == "DEFECTO" for p in preds) / n, 4) if n else None,
+            "review_rate": round(sum(p["needs_review"] for p in preds) / n, 4) if n else None,
+            "mean_top_score": round(sum(p["top_score"] for p in preds) / n, 4) if n else None,
+            "feedback_n": len(fb),
+            "feedback_disagreements": sum(verdicts.get(k) != v for k, v in fb.items())}
 
 
 @app.get("/", include_in_schema=False)

@@ -63,6 +63,8 @@ def build_catalog() -> list[dict]:
 
 CATALOG = build_catalog()
 BY_CODE = {d["code"]: d for d in CATALOG}
+# Salida del modelo real (modo b): localiza una falla sin clasificarla. No es uno de los puntos del catálogo.
+BY_CODE["visible_fault"] = _entry("visible_fault", "Falla visible (modelo CV)", ["PC10"], "cv_2d", "detection")
 
 
 def defects_for(station: str) -> list[dict]:

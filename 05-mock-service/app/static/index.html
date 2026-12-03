@@ -27,31 +27,46 @@ pre{margin:0;overflow:auto;font-size:.85rem;background:var(--bg);padding:10px;bo
 <section aria-label="Acceso y archivo">
 <div class="row"><input id="u" placeholder="Usuario" autocomplete="username" aria-label="Usuario">
 <input id="p" type="password" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña"></div>
-<div class="row"><input id="f" type="file" accept="image/*" aria-label="Imagen del machete"><button id="go">Inspeccionar</button></div>
+<div class="row"><input id="f" type="file" accept="image/*" aria-label="Imagen del machete (en el celular permite usar la cámara)"><button id="go">Inspeccionar</button></div>
 </section>
 <section aria-live="polite">
 <p id="v" class="">Sin resultado todavía</p><p id="m"></p>
 <canvas id="c" width="1" height="1"></canvas>
+<div class="row" id="fb" hidden><span>QA: ¿cuál es el resultado real?</span><button data-v="OK">Está OK</button><button data-v="DEFECTO">Tiene defecto</button><span id="fbm"></span></div>
 <pre id="j" hidden></pre>
 </section>
+<section aria-label="Indicadores"><div class="row"><button id="st">Ver indicadores de la estación</button></div><p id="s">Piezas, tasa de defecto y piezas para revisión manual.</p></section>
 </main>
 <script>
 const $=i=>document.getElementById(i);
+const cred=()=>({Authorization:'Basic '+btoa($('u').value+':'+$('p').value)});
+let rid=null;
+$('fb').querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+  const r=await fetch('/feedback',{method:'POST',headers:{...cred(),'Content-Type':'application/json'},body:JSON.stringify({request_id:rid,true_verdict:b.dataset.v})});
+  $('fbm').textContent=r.ok?'Guardado':'No se pudo guardar ('+r.status+')';
+});
+$('st').onclick=async()=>{
+  const r=await fetch('/stats',{headers:cred()}); if(!r.ok){$('s').textContent='Error '+r.status+' (revisa usuario y contraseña)';return}
+  const d=await r.json(), pc=x=>x===null?'—':Math.round(x*100)+'%';
+  $('s').textContent=`Piezas: ${d.n} · Defecto: ${pc(d.defect_rate)} · A revisión: ${pc(d.review_rate)} · Correcciones de QA: ${d.feedback_disagreements} de ${d.feedback_n}`;
+};
 $('go').onclick=async()=>{
   const file=$('f').files[0]; if(!file){$('v').textContent='Elige una imagen primero';return}
-  $('v').className='';$('v').textContent='Analizando…';
+  $('v').className='';$('v').textContent='Analizando…';$('fb').hidden=true;
   const fd=new FormData();fd.append('file',file);
-  let r; try{r=await fetch('/predict',{method:'POST',body:fd,headers:{Authorization:'Basic '+btoa($('u').value+':'+$('p').value)}})}
+  let r; try{r=await fetch('/predict',{method:'POST',body:fd,headers:cred()})}
   catch(e){$('v').textContent='No se pudo conectar con el servicio';return}
   if(r.status===401){$('v').textContent='Usuario o contraseña incorrectos';return}
   if(!r.ok){$('v').textContent='Error '+r.status+': '+((await r.json()).detail||'');return}
   const d=await r.json(), img=new Image();
+  rid=r.headers.get('x-request-id');$('fb').hidden=false;$('fbm').textContent='';
+  const review=r.headers.get('x-needs-review')==='1';
   img.onload=()=>{const c=$('c'),x=c.getContext('2d');c.width=img.width;c.height=img.height;x.drawImage(img,0,0);
     x.lineWidth=Math.max(3,img.width/300);x.strokeStyle='#e53935';x.font=Math.max(16,img.width/60)+'px sans-serif';x.fillStyle='#e53935';
     (d.detections||[]).forEach(t=>{const[a,b,w,h]=t.bbox;x.strokeRect(a,b,w,h);x.fillText((t.label||'defecto')+' '+Math.round(t.score*100)+'%',a,Math.max(16,b-6))})};
   img.src=URL.createObjectURL(file);
   $('v').textContent=d.verdict==='OK'?'OK':'DEFECTO';$('v').className=d.verdict==='OK'?'ok':'bad';
-  $('m').textContent='Confianza '+Math.round(d.confidence*100)+'% · '+d.inference_ms+' ms · modo '+d.mode;
+  $('m').textContent='Confianza '+Math.round(d.confidence*100)+'% · '+d.inference_ms+' ms · modo '+d.mode+(review?' · REVISAR MANUALMENTE':'');
   $('j').hidden=false;$('j').textContent=JSON.stringify(d,null,2);
 };
 </script>

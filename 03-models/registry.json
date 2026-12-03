@@ -1,0 +1,30 @@
+{
+  "production": "2.0.0",
+  "previous": null,
+  "models": [
+    {
+      "model_version": "2.0.0",
+      "name": "yolov8n-falla",
+      "file": "best.pt",
+      "sha256": "45d521d32d6e39dd5f3c7b6583591e5aadd14dd0fc5fd0d1b444771471737b3e",
+      "data_version": "ds-5780ce9fb5eb",
+      "trained": "2026-12-02",
+      "ultralytics": "8.4.225",
+      "imgsz": 960,
+      "epochs": 100,
+      "classes": [
+        "Cuchilla",
+        "Falla",
+        "Mango"
+      ],
+      "threshold": 0.25,
+      "metrics_cv": {
+        "nota": "promedio de 3 semillas, split 70/30 por imagen; no medido sobre este peso final",
+        "auroc_img": 0.909,
+        "recall": 0.859,
+        "fpr": 0.214,
+        "map50_falla": 0.465
+      }
+    }
+  ]
+}

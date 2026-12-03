@@ -16,6 +16,7 @@ Ensure-DockerReady -TimeoutSeconds 120
 
 Write-Step "Verificando archivo .env en 05-mock-service..."
 $envInfo = Ensure-MockEnv -MockDir $MockDir
+$basic = Ensure-BasicAuth -MockDir $MockDir
 if ($envInfo.Generated) {
     Write-Ok "Se genero un nuevo INFO_TOKEN seguro en 05-mock-service\.env"
 } else {
@@ -24,7 +25,7 @@ if ($envInfo.Generated) {
 
 $needBuild = $true
 if (-not $Rebuild) {
-    $imgRes = Invoke-QuietNative { docker image inspect "pc10-mock-service:1.0.0" --format "{{.Created}}" }
+    $imgRes = Invoke-QuietNative { docker image inspect "pc10-mock-service:2.0.0" --format "{{.Created}}" }
     if ($imgRes.ExitCode -eq 0 -and $imgRes.Output.Trim()) {
         try {
             $rawCreated = ($imgRes.Output.Trim() -replace '(\.\d{1,7})\d*', '$1')
@@ -32,8 +33,7 @@ if (-not $Rebuild) {
             $watchPaths = @(
                 (Join-Path $MockDir "Dockerfile"),
                 (Join-Path $MockDir "compose.yaml"),
-                (Join-Path $MockDir "pyproject.toml"),
-                (Join-Path $MockDir "uv.lock"),
+                (Join-Path $MockDir "requirements.txt"),
                 (Join-Path $MockDir "app")
             )
             $latestFile = [datetime]::MinValue
@@ -54,7 +54,7 @@ if (-not $Rebuild) {
     }
 }
 
-Write-Step $(if ($needBuild) { "Construyendo e iniciando contenedor Docker (pc10-mock-service:1.0.0)..." } else { "Iniciando contenedor Docker (imagen pc10-mock-service:1.0.0 al dia)..." })
+Write-Step $(if ($needBuild) { "Construyendo e iniciando contenedor Docker (pc10-mock-service:2.0.0)..." } else { "Iniciando contenedor Docker (imagen pc10-mock-service:2.0.0 al dia)..." })
 Push-Location $MockDir
 try {
     $composeCode = if ($needBuild) {
@@ -88,5 +88,7 @@ Write-Host ""
 Write-Host "Mock service listo:" -ForegroundColor Green
 Write-Host "  Local URL : $localUrl"
 Write-Host "  INFO_TOKEN: $($envInfo.Token)"
+Write-Host "  Basic     : $($basic.User) / $($basic.Pass)"
+Write-Host "  Predict   : curl.exe -i -u $($basic.User):$($basic.Pass) -F `"file=@machete.jpg`" $localUrl/predict"
 Write-Host "  Prueba    : curl.exe -i -H `"Authorization: Bearer $($envInfo.Token)`" $localUrl/info"
 exit 0

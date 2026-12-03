@@ -12,11 +12,12 @@ BASIC = ("u", "p")
 
 class FakeDetector:
     def predict(self, img):
-        return "DEFECTO", 0.91, [{"bbox": [1, 2, 3, 4], "score": 0.91, "label": "oxido"}]
+        return "DEFECTO", 0.91, [{"bbox": [1, 2, 3, 4], "score": 0.91, "label": "Falla"}], 0.91
 
 
 @pytest.fixture(autouse=True)
-def cfg(monkeypatch):
+def cfg(monkeypatch, tmp_path):
+    monkeypatch.setattr(m, "LOG_DIR", tmp_path)
     monkeypatch.setattr(m, "API_USER", "u")
     monkeypatch.setattr(m, "API_PASS", "p")
     monkeypatch.setattr(m, "INFO_TOKEN", "tok")
@@ -70,9 +71,23 @@ def test_predict_modo_b_sin_label(monkeypatch):
 def test_predict_modo_c_con_label(monkeypatch):
     monkeypatch.setattr(m, "MODE", "c")
     det = client.post("/predict", files=png(), auth=BASIC).json()["detections"][0]
-    assert det["label"] == "oxido"
+    assert det["label"] == "Falla"
 
 
 def test_predict_archivo_invalido():
     r = client.post("/predict", files={"file": ("x.txt", b"hola", "text/plain")}, auth=BASIC)
     assert r.status_code == 400
+
+
+def test_cabeceras_y_feedback():
+    r = client.post("/predict", files=png(), auth=BASIC)
+    rid = r.headers["x-request-id"]
+    ok = client.post("/feedback", json={"request_id": rid, "true_verdict": "OK"}, auth=BASIC)
+    assert ok.status_code == 201
+    s = client.get("/stats", auth=BASIC).json()
+    assert s["n"] == 1 and s["feedback_disagreements"] == 1
+
+
+def test_feedback_desconocido():
+    r = client.post("/feedback", json={"request_id": "0" * 32, "true_verdict": "OK"}, auth=BASIC)
+    assert r.status_code == 404

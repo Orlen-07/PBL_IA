@@ -93,7 +93,7 @@ function Ensure-MockEnv {
     param([Parameter(Mandatory = $true)][string]$MockDir)
     $envPath = Join-Path $MockDir ".env"
     $token = Read-EnvValue -EnvFile $envPath -Key "INFO_TOKEN"
-    if ($token -and $token -ne "change-me") {
+    if ($token -and $token -ne "change-me" -and $token -ne "cambiar-este-token") {
         return @{ Path = $envPath; Token = $token; Generated = $false }
     }
 
@@ -117,6 +117,25 @@ function Ensure-MockEnv {
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($envPath, $content, $utf8NoBom)
     return @{ Path = $envPath; Token = $newToken; Generated = $true }
+}
+
+function Ensure-BasicAuth {
+    param([Parameter(Mandatory = $true)][string]$MockDir)
+    $envPath = Join-Path $MockDir ".env"
+    $user = Read-EnvValue -EnvFile $envPath -Key "API_USER"
+    $pass = Read-EnvValue -EnvFile $envPath -Key "API_PASS"
+    $add = @()
+    if (-not $user) { $user = "pc10"; $add += "API_USER=$user" }
+    if (-not $pass -or $pass -eq "cambiar-esta-clave") {
+        $pass = New-RandomHexToken -Bytes 12
+        $add += "API_PASS=$pass"
+    }
+    if ($add.Count -gt 0) {
+        $lines = @(Get-Content -Path $envPath -Encoding UTF8 | Where-Object { $_ -notmatch "^\s*API_PASS\s*=\s*cambiar-esta-clave" })
+        $content = (($lines + $add) -join "`n") + "`n"
+        [System.IO.File]::WriteAllText($envPath, $content, (New-Object System.Text.UTF8Encoding($false)))
+    }
+    return @{ User = $user; Pass = $pass }
 }
 
 function Test-TcpPort {

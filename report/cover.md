@@ -1,9 +1,8 @@
-# CP1_Equipo##_PC10
+# Portada
 
-- Course: Ingeniería de la IA (PBL), Checkpoint 1
-- Project: AI-assisted visual defect inspection, machete line, IMACASA
-- Station: PC10 Montaje (Subgroup 2)
-- Team: Planta (G2), Equipo## number PLACEHOLDER
-- Members: PLACEHOLDER
-- Tunnel URL: PLACEHOLDER (must be active during class)
-- /info test credentials: PLACEHOLDER
+- Curso: Ingeniería de la IA (PBL), Entrega 2
+- Estación: PC10 Montaje · Equipo Planta (G2), número: ⟨completar⟩
+- Integrantes: ⟨completar⟩
+- Repositorio: https://github.com/Orlen-07/PBL_IA
+- URL del túnel (activa durante la presentación): ⟨completar⟩
+- Credenciales (Basic): ⟨completar⟩

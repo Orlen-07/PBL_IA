@@ -69,10 +69,12 @@ def make_inspection(rng: random.Random, station: str, ts: datetime, serial_n: in
 
 def serialize(i: Inspection) -> dict:
     d = BY_CODE.get(i.defect_code) if i.defect_code else None
+    boxes = i.bbox if i.bbox and isinstance(i.bbox[0], list) else ([i.bbox] if i.bbox else [])
     return {
+        "boxes": boxes,
         "id": i.id, "station": i.station, "ts": i.ts.astimezone(timezone.utc).isoformat() if i.ts.tzinfo else i.ts.replace(tzinfo=timezone.utc).isoformat(),
         "serial": i.serial, "verdict": i.verdict, "defect_code": i.defect_code,
-        "defect_label": d["label"] if d else None, "confidence": i.confidence, "bbox": i.bbox,
+        "defect_label": d["label"] if d else None, "confidence": i.confidence, "bbox": boxes[0] if boxes else None,
         "image_url": f"/images/{i.image}" if i.image else None, "image_w": i.image_w, "image_h": i.image_h,
         "source": i.source, "model": i.model, "latency_ms": i.latency_ms, "measurement": i.measurement, "notes": i.notes,
     }

@@ -1,0 +1,37 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  service:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: 05-mock-service}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: python -m pytest -q
+      - run: docker build -t pc10-mock-service:${{ github.sha }} .
+      - name: Prueba de extremo a extremo con el modelo real
+        run: |
+          docker run -d --name svc -p 8000:8000 -e API_USER=ci -e API_PASS=ci-pass \
+            -v "$PWD/../03-models:/models:ro" pc10-mock-service:${{ github.sha }}
+          for i in $(seq 60); do curl -sf localhost:8000/health && break; sleep 2; done
+          IMG=$(find ../01-ui/backend/seed/images/PC10 -name '*.jpg' | sort | head -1)
+          python smoke_test.py http://localhost:8000 ci:ci-pass "$IMG"
+          curl -sf -u ci:ci-pass localhost:8000/info | grep -v no-registrado
+      - if: failure()
+        run: docker logs svc
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run pytest -q
+        working-directory: 01-ui/backend
+      - uses: pnpm/action-setup@v4
+        with: {version: 10}
+      - uses: actions/setup-node@v4
+        with: {node-version-file: 01-ui/frontend/.nvmrc}
+      - run: pnpm install --frozen-lockfile && pnpm build
+        working-directory: 01-ui/frontend

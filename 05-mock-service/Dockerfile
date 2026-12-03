@@ -7,7 +7,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
     && pip install --no-cache-dir -r requirements.txt
 COPY app ./app
-RUN useradd --system --uid 10001 app
+RUN useradd --system --uid 10001 app && mkdir /data && chown app /data
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s \

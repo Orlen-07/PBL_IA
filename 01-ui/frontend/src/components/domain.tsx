@@ -74,9 +74,11 @@ export function InspectionImage({ i, scan, className, rounded = true }: { i: Ins
       ) : (
         <div className="absolute inset-0 grid place-items-center text-xs text-muted">{i.source === "manual" ? "Registro por instrumento · sin imagen" : "Sin imagen representativa (simulado)"}</div>
       )}
-      {defect && i.bbox && (
+      {defect && i.boxes.length > 0 && (
         <svg className="absolute inset-0 size-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
-          <rect x={i.bbox[0]} y={i.bbox[1]} width={i.bbox[2] - i.bbox[0]} height={i.bbox[3] - i.bbox[1]} fill="rgba(255,93,93,0.12)" stroke="#ff5d5d" strokeWidth={Math.max(2, w / 450)} rx={4} />
+          {i.boxes.map(([x0, y0, x1, y1], n) => (
+            <rect key={n} x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill="rgba(255,93,93,0.12)" stroke="#ff5d5d" strokeWidth={Math.max(2, w / 450)} rx={4} />
+          ))}
         </svg>
       )}
       {scan && <div className="scanline" key={i.id} aria-hidden />}

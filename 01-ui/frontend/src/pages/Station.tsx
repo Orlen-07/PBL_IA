@@ -28,6 +28,27 @@ function SimulatorControl() {
   );
 }
 
+function LiveInspect({ onResult }: { onResult: () => void }) {
+  const qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: (file: File) => api<Inspection>("/inspect", { method: "POST", body: file }),
+    onSuccess: () => {
+      onResult();
+      qc.invalidateQueries({ queryKey: ["recent", "PC10"] });
+      qc.invalidateQueries({ queryKey: ["stations"] });
+    },
+  });
+  return (
+    <Card className="p-5">
+      <SectionTitle>Inspeccionar una pieza (modelo real)</SectionTitle>
+      <Label htmlFor="live">Foto del machete (JPEG o PNG)</Label>
+      <Input id="live" type="file" accept="image/jpeg,image/png" disabled={m.isPending} onChange={(e) => { const f = e.target.files?.[0]; if (f) m.mutate(f); e.target.value = ""; }} />
+      {m.isPending && <p role="status" className="mt-2 text-sm text-muted">Analizando…</p>}
+      {m.error && <p role="alert" className="mt-2 text-sm text-defect">{(m.error as Error).message}</p>}
+    </Card>
+  );
+}
+
 function ManualEntry({ station }: { station: StationCode }) {
   const qc = useQueryClient();
   const [thk, setThk] = useState("");
@@ -175,6 +196,7 @@ function StationView({ code, isAdmin }: { code: StationCode; isAdmin: boolean })
               </ul>
             )}
           </Card>
+          {code === "PC10" && <LiveInspect onResult={() => setSelected(null)} />}
           {code === "PC10" && <ManualEntry station={code} />}
         </div>
       </div>

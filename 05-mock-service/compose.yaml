@@ -1,8 +1,12 @@
 services:
   inference:
     build: .
+    image: pc10-mock-service:2.0.0
     ports: ["127.0.0.1:8000:8000"]
     env_file: .env
     volumes:
-      - ../03-models:/models:ro   # aquí va best.pt; cambiar el modelo no requiere reconstruir la imagen
+      - ../03-models:/models:ro   # best.pt + registry.json; cambiar el modelo no requiere reconstruir
+      - inference-data:/data      # bitácora de predicciones, feedback de QA e imágenes
     restart: unless-stopped
+volumes:
+  inference-data:

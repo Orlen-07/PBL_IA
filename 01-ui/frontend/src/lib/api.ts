@@ -12,6 +12,7 @@ export interface Inspection {
   defect_label: string | null;
   confidence: number | null;
   bbox: number[] | null;
+  boxes: number[][];
   image_url: string | null;
   image_w: number | null;
   image_h: number | null;
