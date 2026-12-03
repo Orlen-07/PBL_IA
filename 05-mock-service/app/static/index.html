@@ -19,9 +19,10 @@ aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direc
 .brand strong{display:block;font-size:1.25rem}
 .brand .a{color:var(--g)}.brand .b{color:var(--o)}
 nav{display:flex;flex-direction:column;gap:2px;padding:0 10px}
-nav a{padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;white-space:nowrap}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;white-space:nowrap}
 nav a:hover{background:var(--bg)}
 nav a[aria-current]{background:var(--g-l);color:var(--g-d);font-weight:600}
+nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 aside footer{margin-top:auto;padding:14px 18px;border-top:1px solid var(--line);font-size:.85rem;overflow-wrap:anywhere}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:6px}
 .up .dot,.dot.up{background:var(--g)}.down .dot,.dot.down{background:var(--o)}
@@ -39,8 +40,19 @@ main{padding:20px 24px 48px;max-width:1200px}
 .kpi.bad{border-color:var(--r)}.kpi.warn{border-color:var(--o)}.kpi.neu{border-top-color:var(--g)}
 .kpi.bad,.kpi.warn{border-width:1px;border-top-width:3px}
 .kpi span{color:var(--mut);font-size:.85rem}
-.kpi b{font-size:1.6rem;line-height:1.25}
-.big .kpi b{font-size:2.4rem}
+.kpi b{font-size:1.9rem;line-height:1.2}
+.kpi small{color:var(--mut);font-size:.8rem}
+.kpis.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;min-height:34px;padding:4px 14px}
+select{font:inherit;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+select:focus-visible,summary:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+.chart{overflow-x:auto}
+.chart svg{max-width:none;margin:0 auto}
+.matrix{min-width:0}.matrix th,.matrix td{border:1px solid var(--line);text-align:center}
+.matrix td b{display:block;font-size:1.5rem;line-height:1.2}
+.matrix td.hit{background:var(--g-l)}.matrix td.miss{background:var(--o-l)}
+summary{cursor:pointer;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .between{justify-content:space-between}
 button,input{font:inherit}
@@ -103,6 +115,7 @@ input[type=text],input[type=password]{padding:9px 10px;border:1px solid var(--li
 .login-foot{text-align:center;padding:12px 16px 20px}
 .user{font-weight:600;overflow-wrap:anywhere}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:1300px){.kpis.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1050px){.two,.three{grid-template-columns:minmax(0,1fr)}.tips{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:799px){
 .app{display:block}
@@ -113,7 +126,8 @@ nav a{padding:8px 10px}
 aside footer{border:0;padding:0 16px 10px;margin:0}
 header{padding:10px 16px}header h1{width:100%}
 main{padding:16px 12px 40px}
-.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpis,.kpis.six{grid-template-columns:repeat(2,minmax(0,1fr))}
+nav svg{display:none}
 .tips{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -141,11 +155,11 @@ main{padding:16px 12px 40px}
 <aside>
   <div class="brand"><strong><span class="a">Inspección</span> <span class="b">PC10</span></strong><span class="mut small">Montaje de machetes</span></div>
   <nav aria-label="Secciones">
-    <a href="#inspeccionar">Inspeccionar</a>
-    <a href="#historial">Historial</a>
-    <a href="#indicadores">Indicadores</a>
-    <a href="#camaras">Cámaras</a>
-    <a href="#modelo">Modelo</a>
+    <a href="#inspeccionar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 12h8"/></svg>Inspeccionar</a>
+    <a href="#historial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Historial</a>
+    <a href="#indicadores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Indicadores</a>
+    <a href="#camaras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3zM12 16a3 3 0 100-6 3 3 0 000 6"/></svg>Cámaras</a>
+    <a href="#modelo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Modelo</a>
   </nav>
   <footer><div><span class="dot" id="footDot"></span><span id="footState">Comprobando servicio…</span></div><div class="mut" id="footVer">Modelo: —</div></footer>
 </aside>
@@ -160,8 +174,8 @@ main{padding:16px 12px 40px}
   <main>
 
     <div class="view" id="v-inspeccionar">
-      <div class="kpis" data-kpis></div>
-      <p class="error soft small" data-statserr hidden></p>
+      <div class="kpis" id="kpiStation"></div>
+      <p class="error soft small" data-dataerr role="alert" hidden></p>
       <div class="two">
         <div class="stack">
           <section class="card" aria-labelledby="hCam">
@@ -202,20 +216,38 @@ main{padding:16px 12px 40px}
     </div>
 
     <div class="view" id="v-historial" hidden>
+      <p class="error soft small" data-dataerr role="alert" hidden></p>
       <section class="card">
-        <div class="row between"><p class="mut">Se guarda en este navegador durante la sesión (máximo 50 piezas).</p><button id="clear">Limpiar historial</button></div>
+        <div class="row between">
+          <div class="row">
+            <label>Periodo<select id="hRange"><option value="0">Todo</option><option value="1">Hoy</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option></select></label>
+            <label>Mostrar<select id="hFilter"><option value="">Todas</option><option value="bad">Con defecto</option><option value="ok">OK</option><option value="rev">Pendientes de revisión</option><option value="fix">Corregidas por QA</option></select></label>
+          </div>
+          <button id="csv">Descargar CSV</button>
+        </div>
+        <p class="small mut" id="hCount" role="status"></p>
         <div id="history"></div>
+        <div class="row between" id="pager"><button id="prev">Anterior</button><span class="small mut" id="pageText"></span><button id="next">Siguiente</button></div>
       </section>
     </div>
 
     <div class="view" id="v-indicadores" hidden>
-      <div class="row between"><h2>Estación</h2><button id="refresh">Actualizar</button></div>
-      <div class="kpis big" data-kpis></div>
-      <p class="error soft small" data-statserr hidden></p>
-      <div class="two">
-        <section class="card"><div class="row between"><h2>Piezas por hora</h2><span class="chip">Esta sesión</span></div><div id="hours"></div></section>
-        <section class="card"><div class="row between"><h2>OK / Defecto / Revisar</h2><span class="chip">Esta sesión</span></div><div id="donut"></div></section>
+      <div class="row between">
+        <div class="seg" role="group" aria-label="Periodo"><button data-r="1" aria-pressed="false">Hoy</button><button data-r="7" aria-pressed="false">7 días</button><button data-r="30" aria-pressed="false">30 días</button><button data-r="0" aria-pressed="true">Todo</button></div>
+        <div class="row"><span class="small mut" id="updated" role="status"></span><button id="refresh">Actualizar</button></div>
       </div>
+      <p class="error soft small" data-dataerr role="alert" hidden></p>
+      <div class="kpis six" id="kpiRange"></div>
+      <section class="card"><h2>Piezas y fallos por día</h2><p class="small mut">Cada barra es un día. Pasa el cursor para ver las cifras.</p><div class="chart" id="byDay"></div></section>
+      <div class="two">
+        <section class="card"><h2>Tasa de defecto por día</h2><p class="small mut">Porcentaje de piezas con defecto. Con pocas piezas, el porcentaje varía mucho.</p><div class="chart" id="rateDay"></div></section>
+        <section class="card"><h2>Fallos por hora del día</h2><p class="small mut">Suma de todos los días del periodo.</p><div class="chart" id="byHour"></div></section>
+        <section class="card"><h2>Resultado del periodo</h2><div id="donut"></div></section>
+        <section class="card"><h2>Modelo frente a QA</h2><p class="small mut">Solo las piezas que QA respondió.</p><div id="matrix"></div></section>
+      </div>
+      <section class="card"><h2>Puntaje de falla del modelo</h2><p class="small mut" id="scoreNote"></p><div class="chart" id="scores"></div></section>
+      <details class="card"><summary>Ver cifras por día en tabla</summary><div class="scroll" id="dayTable"></div></details>
+      <p class="small mut">Incluye todas las inspecciones registradas en el servidor, también las de prueba. «Revisar»: pendientes de QA; las demás usan la respuesta de QA si la hay.</p>
     </div>
 
     <div class="view" id="v-camaras" hidden>
@@ -292,9 +324,9 @@ const store={
   get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},
   set(k,v){try{v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-let auth=store.get('pc10_auth'), hist=store.get('pc10_hist'), stats=null, info=null;
-if(!Array.isArray(hist))hist=[];
-let view='inspeccionar', current=null, busy=false, stream=null, camSeq=0, statsSeq=0, infoSeq=0;
+let auth=store.get('pc10_auth'), info=null;
+let hist=[], total=0, loaded=false, range=0, page=0;
+let view='inspeccionar', current=null, busy=false, stream=null, camSeq=0, dataSeq=0, infoSeq=0;
 
 const el=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
 const pct=x=>x===null||x===undefined?'—':Math.round(x*100)+'%';
@@ -316,7 +348,7 @@ async function api(url,opts={}){
   const used=auth;
   let r;try{r=await fetch(url,{...opts,credentials:'omit',headers:{...NGROK,...opts.headers,...cred()}})}catch(e){throw new Error(NOCONN)}
   if(r.status===401&&auth&&used===auth){setAuth(null);showLogin('Tu sesión terminó o las credenciales cambiaron. Inicia sesión de nuevo.')}
-  if(!r.ok)throw new Error(await errorText(r));
+  if(!r.ok)throw Object.assign(new Error(await errorText(r)),{status:r.status});
   return r;
 }
 
@@ -334,8 +366,8 @@ function showLogin(msg){
 }
 function setAuth(a){
   auth=a;store.set('pc10_auth',a);
-  if(!a){stats=null;info=null;statsSeq++;infoSeq++;$('footVer').textContent='Modelo: —'}
-  paintAuth();paintStats();paintInfo();syncCamera();
+  if(!a){hist=[];total=0;loaded=false;info=null;dataSeq++;infoSeq++;$('footVer').textContent='Modelo: —'}
+  paintAuth();paintData();paintInfo();syncCamera();
 }
 function paintAuth(){
   $('login').hidden=!!auth;$('app').hidden=!auth;
@@ -364,7 +396,7 @@ $('loginForm').onsubmit=async e=>{
     if(r.status===401)return wrong();
     if(!r.ok)return loginError(await errorText(r));
     const data=await r.json();
-    setAuth(a);info=data;paintInfo();loadStats();
+    setAuth(a);info=data;paintInfo();loadData();
     if(!$('resErr').hidden)showPart('resEmpty');
     $('p').value='';showPassword(false);
     $('title').focus();
@@ -383,33 +415,60 @@ async function checkHealth(){
   if($('loginState').textContent!==text)$('loginState').textContent=text;
 }
 
-/* ---------- Indicadores de la estación ---------- */
-function kpi(label,value,cls){return el('div',{className:'card kpi '+(cls||'')},el('span',{textContent:label}),el('b',{textContent:value}))}
-function paintStats(state){
-  const d=stats, loading=state==='loading'&&!d, v=x=>loading?'…':x;
-  document.querySelectorAll('[data-kpis]').forEach(box=>box.replaceChildren(
-    kpi('Piezas',v(d?String(d.n):'—'),'neu'),
-    kpi('Tasa de defecto',v(pct(d&&d.defect_rate)),'bad'),
-    kpi('A revisión',v(pct(d&&d.review_rate)),'warn'),
-    kpi('Correcciones QA',v(d?d.feedback_disagreements+' de '+d.feedback_n:'—'),'neu')));
-  if(!d&&state!=='error')document.querySelectorAll('[data-statserr]').forEach(p=>p.hidden=true);
-}
-async function loadStats(){
-  if(!auth)return paintStats();
-  const seq=++statsSeq;paintStats('loading');
-  $('refresh').textContent='Actualizando…';
+/* ---------- Datos del servidor ---------- */
+// Cada pieza cuenta una vez: pendiente de revisión; si no, QA y, si no hay, el servicio.
+const category=h=>h.review&&!h.qa?'rev':(h.qa||h.verdict)==='OK'?'ok':'bad';
+const toPiece=p=>({rid:p.request_id,t:Date.parse(p.ts),verdict:p.verdict,top:p.top_score,
+  conf:p.verdict==='OK'?1-p.top_score:p.top_score,review:!!p.needs_review,ms:p.inference_ms,n:p.n_detections,qa:p.qa});
+const dataError=msg=>document.querySelectorAll('[data-dataerr]').forEach(p=>{p.hidden=!msg;p.textContent=msg||''});
+async function loadData(){
+  if(!auth)return paintData();
+  const seq=++dataSeq;$('refresh').textContent='Actualizando…';paintData();
   try{
-    const d=await (await api('/stats')).json();
-    if(seq!==statsSeq)return;
-    stats=d;paintStats();
-    document.querySelectorAll('[data-statserr]').forEach(p=>p.hidden=true);
+    const d=await (await api('/history?limit=100000')).json();
+    if(seq!==dataSeq)return;
+    hist=d.items.map(toPiece).sort((a,b)=>b.t-a.t);total=d.total;loaded=true;dataError();
+    $('updated').textContent='Actualizado '+hhmm(Date.now());
   }catch(e){
-    if(seq!==statsSeq)return;
-    stats=null;paintStats('error');
-    document.querySelectorAll('[data-statserr]').forEach(p=>{p.hidden=false;p.textContent='No se pudieron cargar los indicadores. '+e.message});
+    if(seq!==dataSeq)return;
+    dataError(e.status===404?'Este servicio todavía no tiene /history. Hay que reconstruirlo con la versión nueva (docker compose up --build -d).':'No se pudo cargar el historial. '+e.message);
   }finally{$('refresh').textContent='Actualizar'}
+  paintData();
 }
-$('refresh').onclick=()=>{loadStats();paintCharts()};
+$('refresh').onclick=loadData;
+
+const dayStart=t=>new Date(t).setHours(0,0,0,0);
+function inRange(days){
+  if(!days)return hist;
+  const d=new Date(dayStart(Date.now()));d.setDate(d.getDate()-days+1);
+  return hist.filter(h=>h.t>=d.getTime());
+}
+function tally(list){
+  const c={ok:0,bad:0,rev:0};list.forEach(h=>c[category(h)]++);return c;
+}
+function kpi(label,value,note,cls){return el('div',{className:'card kpi '+(cls||'')},el('span',{textContent:label}),el('b',{textContent:value}),el('small',{textContent:note}))}
+const share=(a,b)=>b?pct(a/b):'—';
+function paintKpis(){
+  const num=v=>loaded?String(v):'—';
+  const today=inRange(1),t=tally(today),all=tally(hist),answered=hist.filter(h=>h.qa);
+  $('kpiStation').replaceChildren(
+    kpi('Piezas hoy',num(today.length),loaded?total+' en todo el historial':'sin datos'),
+    kpi('Defectos hoy',num(t.bad),share(t.bad,today.length)+' de las piezas de hoy','bad'),
+    kpi('Pendientes de revisión',num(all.rev),'en todo el historial','warn'),
+    kpi('Corregidas por QA',num(answered.filter(h=>h.qa!==h.verdict).length),'de '+answered.length+' respondidas'));
+  const list=inRange(range),c=tally(list),qa=list.filter(h=>h.qa),agree=qa.filter(h=>h.qa===h.verdict).length;
+  const ms=list.map(h=>h.ms).filter(x=>typeof x==='number').sort((a,b)=>a-b);
+  const q=p=>ms[Math.min(ms.length-1,Math.floor(p*ms.length))];
+  const seconds=v=>v>=1000?(v/1000).toFixed(1)+' s':Math.round(v)+' ms';
+  $('kpiRange').replaceChildren(
+    kpi('Piezas inspeccionadas',num(list.length),loaded?'días con actividad: '+new Set(list.map(h=>dayStart(h.t))).size:'sin datos'),
+    kpi('Con defecto',num(c.bad),share(c.bad,list.length)+' del periodo','bad'),
+    kpi('Pendientes de revisión',num(c.rev),share(c.rev,list.length)+' del periodo','warn'),
+    kpi('Acuerdo con QA',share(agree,qa.length),agree+' de '+qa.length+' respondidas'),
+    kpi('Cobertura de QA',share(qa.length,list.length),'piezas con respuesta de QA'),
+    kpi('Tiempo típico',ms.length?seconds(q(.5)):'—',ms.length?'95 % en '+seconds(q(.95))+' o menos':'sin datos'));
+}
+function paintData(){paintKpis();paintRecent();paintHistory();paintCharts()}
 
 /* ---------- Cámara ---------- */
 function camState(chip,cls,msg){
@@ -495,9 +554,7 @@ async function inspect(file,name){
     const fd=new FormData();fd.append('file',file,name);
     const r=await api('/predict',{method:'POST',body:fd});
     const d=await r.json(),dets=d.detections||[];
-    const piece={rid:r.headers.get('x-request-id'),t:Date.now(),verdict:d.verdict,conf:d.confidence,
-      review:r.headers.get('x-needs-review')==='1',n:d.detections?dets.length:null,qa:null};
-    hist.unshift(piece);hist=hist.slice(0,50);store.set('pc10_hist',hist);
+    const piece={rid:r.headers.get('x-request-id'),review:r.headers.get('x-needs-review')==='1'};
     current={rid:piece.rid};
     const bad=d.verdict!=='OK';
     $('verdictBox').className='verdict'+(bad?' bad':'');
@@ -516,7 +573,7 @@ async function inspect(file,name){
     document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed','false'));
     showPart('resOk');$('resExtra').hidden=false;
     drawImage(file,dets,current);
-    paintHistory();loadStats();
+    loadData();
   }catch(e){showError(e.message)}
   finally{busy=false;paintAuth()}
 }
@@ -530,100 +587,183 @@ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{
   piece.sending=true;paintAuth();$('fbm').textContent='Guardando…';
   try{
     await api('/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request_id:piece.rid,true_verdict:truth})});
-    const item=hist.find(h=>h.rid===piece.rid);
-    if(item){item.qa=truth;store.set('pc10_hist',hist);paintHistory()}
     if(current===piece){
       $('fbm').textContent='Guardado';
       document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));
     }
-    loadStats();
+    loadData();
   }catch(e){if(current===piece)$('fbm').textContent='No se pudo guardar. '+e.message}
   finally{piece.sending=false;paintAuth()}
 });
 
 /* ---------- Historial ---------- */
 const pill=v=>el('span',{className:'chip '+(v==='OK'?'green':'red'),textContent:v});
+const stateText=h=>h.qa&&h.qa!==h.verdict?'Corregido por QA':h.review&&!h.qa?'Revisar':h.qa?'Confirmado por QA':'Automático';
 function statePill(h){
-  if(h.qa&&h.qa!==h.verdict)return el('span',{className:'chip green',textContent:'Corregido por QA'});
-  if(h.review&&!h.qa)return el('span',{className:'chip orange',textContent:'Revisar'});
-  return el('span',{className:'chip',textContent:h.review?'Confirmado por QA':'Automático'});
+  const t=stateText(h);
+  return el('span',{className:'chip '+(t==='Revisar'?'orange':t==='Corregido por QA'?'green':''),textContent:t});
 }
 const shortId=h=>el('code',{textContent:(h.rid||'—').slice(0,8),title:h.rid||''});
 const emptyBox=text=>el('div',{className:'empty',textContent:text});
-function paintHistory(){
+const emptyText=()=>loaded?'Sin piezas en este periodo.':auth?'Cargando…':'Inicia sesión.';
+const stamp=t=>new Date(t).toLocaleString('es',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const table=(heads,rows)=>el('table',{},
+  el('thead',{},el('tr',{},...heads.map(t=>el('th',{scope:'col',textContent:t})))),
+  el('tbody',{},...rows.map(cells=>el('tr',{},...cells.map(c=>el('td',{},c))))));
+function paintRecent(){
   $('recent').replaceChildren(hist.length?el('ul',{className:'recent'},...hist.slice(0,5).map(h=>
-    el('li',{},el('span',{textContent:hhmm(h.t)}),shortId(h),pill(h.verdict),el('span',{textContent:pct(h.conf)}),statePill(h))))
-    :emptyBox('Aún no hay piezas en esta sesión.'));
-  $('clear').disabled=!hist.length;
-  if(!hist.length)$('history').replaceChildren(emptyBox('Todavía no hay piezas. Las que inspecciones aparecerán aquí.'));
-  else $('history').replaceChildren(el('div',{className:'scroll'},el('table',{},
-    el('thead',{},el('tr',{},...['Hora','ID','Veredicto','Confianza','Estado','Detecciones'].map(t=>el('th',{scope:'col',textContent:t})))),
-    el('tbody',{},...hist.map(h=>el('tr',{},...[hhmm(h.t),shortId(h),pill(h.verdict),pct(h.conf),statePill(h),h.n===null?'—':String(h.n)].map(c=>el('td',{},c))))))));
-  paintCharts();
+    el('li',{},el('span',{textContent:hhmm(h.t),title:stamp(h.t)}),shortId(h),pill(h.verdict),el('span',{textContent:pct(h.conf)}),statePill(h))))
+    :emptyBox(loaded?'Aún no hay piezas registradas.':'Cargando…'));
 }
-$('clear').onclick=()=>{hist=[];store.set('pc10_hist',null);paintHistory()};
+const PAGE=25;
+function filtered(){
+  const f=$('hFilter').value;
+  return inRange(Number($('hRange').value)).filter(h=>!f||(f==='fix'?h.qa&&h.qa!==h.verdict:category(h)===f));
+}
+function paintHistory(){
+  const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PAGE));
+  page=Math.min(page,pages-1);
+  $('hCount').textContent=loaded?`Mostrando ${list.length} de ${total} inspecciones registradas en el servidor`:'';
+  $('history').replaceChildren(list.length?el('div',{className:'scroll'},table(['Fecha y hora','ID','Veredicto','Confianza','Estado','Detecciones'],
+    list.slice(page*PAGE,(page+1)*PAGE).map(h=>[stamp(h.t),shortId(h),pill(h.verdict),pct(h.conf),statePill(h),h.n==null?'—':String(h.n)])))
+    :emptyBox(emptyText()));
+  $('pager').hidden=pages<2;$('pageText').textContent=`Página ${page+1} de ${pages}`;
+  $('prev').disabled=!page;$('next').disabled=page>=pages-1;
+  $('csv').disabled=!list.length;
+}
+$('hRange').onchange=$('hFilter').onchange=()=>{page=0;paintHistory()};
+$('prev').onclick=()=>{page--;paintHistory()};
+$('next').onclick=()=>{page++;paintHistory()};
+$('csv').onclick=()=>{
+  const rows=[['fecha_hora_utc','request_id','veredicto','confianza','estado','respuesta_qa','detecciones','tiempo_ms'],
+    ...filtered().map(h=>[new Date(h.t).toISOString(),h.rid,h.verdict,h.conf.toFixed(4),stateText(h),h.qa||'',h.n??'',h.ms??''])];
+  const url=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  el('a',{href:url,download:'historial-pc10.csv'}).click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
 
-/* ---------- Gráficas (solo historial de la sesión) ---------- */
+/* ---------- Gráficas (historial del servidor) ---------- */
 const C={ok:'#1b7a3d',bad:'#c62828',rev:'#f08a00'};
-function svg(tag,attrs,text){
+const PARTS=[['OK','ok'],['Defecto','bad'],['Revisar','rev']];
+function svg(tag,attrs,...kids){
   const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
   for(const k in attrs)n.setAttribute(k,attrs[k]);
-  if(text!==undefined)n.textContent=text;
+  n.append(...kids.map(k=>k instanceof Node?k:String(k)));
   return n;
 }
 const legend=items=>el('div',{className:'legend'},...items.map(([label,color])=>{
   const i=el('i');i.style.background=color;return el('span',{},i,label)}));
-// Criterio común a las dos gráficas: pendiente de revisión; si no, QA y, si no hay, el servicio.
-const category=h=>h.review&&!h.qa?'rev':(h.qa||h.verdict)==='OK'?'ok':'bad';
-const PARTS=[['OK','ok'],['Defecto','bad'],['Revisar','rev']];
-function paintCharts(){
-  if(!hist.length){
-    $('hours').replaceChildren(emptyBox('Sin piezas en esta sesión.'));
-    $('donut').replaceChildren(emptyBox('Sin piezas en esta sesión.'));
-    return;
-  }
-  const by=new Map();
-  [...hist].sort((a,b)=>a.t-b.t).forEach(h=>{
-    const key=new Date(h.t).setMinutes(0,0,0);
-    const g=by.get(key)||{ok:0,bad:0,rev:0};g[category(h)]++;by.set(key,g);
-  });
-  const groups=[...by].slice(-12),max=Math.max(...groups.map(([,g])=>Math.max(g.ok,g.bad,g.rev)));
-  const slot=56,W=Math.max(360,groups.length*slot+40),H=220,base=190,top=20;
-  const bars=svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Piezas por hora: '+groups.map(([k,g])=>`${new Date(k).getHours()} horas, ${g.ok} OK, ${g.bad} con defecto y ${g.rev} por revisar`).join('; ')});
-  bars.append(svg('line',{x1:20,y1:base,x2:W-10,y2:base,stroke:'#dfe6e1'}));
-  groups.forEach(([k,g],i)=>{
-    const x=28+i*slot;
-    PARTS.forEach(([,key],j)=>{
-      const dx=j*14;
-      if(!g[key])return;
-      const h=g[key]/max*(base-top);
-      bars.append(svg('rect',{x:x+dx,y:base-h,width:13,height:h,rx:3,fill:C[key]}),
-        svg('text',{x:x+dx+6.5,y:base-h-5,'text-anchor':'middle','font-size':11},g[key]));
+const axisText=(x,y,text,anchor)=>svg('text',{x,y,'text-anchor':anchor||'middle','font-size':11,fill:'#5f6b64'},text);
+// Barras apiladas. cols: [{label,tip,parts:[[valor,color]]}]; mark: [posición en columnas, texto]
+function columns(cols,label,width,mark){
+  const slot=Math.max(26,Math.min(64,Math.floor(width/cols.length))),left=40,H=210,base=178,top=16;
+  const W=left+cols.length*slot+8,w=Math.min(28,slot-8);
+  const raw=Math.max(1,...cols.map(c=>c.parts.reduce((a,p)=>a+p[0],0)));
+  const step=[1,2,5,10,20,25,50,100,200,500,1000,2000,5000,10000,50000].find(v=>v*4>=raw)||raw;
+  const max=Math.ceil(raw/step)*step,y=v=>base-v/max*(base-top);
+  const root=svg('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':label});
+  for(let v=0;v<=max;v+=step)root.append(svg('line',{x1:left,y1:y(v),x2:W,y2:y(v),stroke:'#dfe6e1'}),axisText(left-6,y(v)+4,v,'end'));
+  const every=Math.ceil(44/slot);
+  cols.forEach((c,i)=>{
+    const x=left+i*slot+(slot-w)/2,g=svg('g',{},svg('title',{},c.tip),svg('rect',{x:left+i*slot,y:0,width:slot,height:base,fill:'transparent'}));
+    let acc=0;
+    c.parts.forEach(([v,color])=>{
+      if(!v)return;
+      g.append(svg('rect',{x,y:y(acc+v),width:w,height:Math.max(1,y(acc)-y(acc+v)-2),rx:2,fill:color}));acc+=v;
     });
-    bars.append(svg('text',{x:x+20,y:base+18,'text-anchor':'middle','font-size':11,fill:'#5f6b64'},String(new Date(k).getHours()).padStart(2,'0')+':00'));
+    root.append(g);
+    if(i%every===0&&c.label)root.append(axisText(x+w/2,base+18,c.label));
   });
-  $('hours').replaceChildren(bars,legend(PARTS.map(([l,k])=>[l,C[k]])));
+  if(mark){
+    const x=left+mark[0]*slot;
+    root.append(svg('line',{x1:x,y1:top,x2:x,y2:base,stroke:'#111','stroke-dasharray':'4 4'}),svg('text',{x:x+5,y:top+8,'font-size':11},mark[1]));
+  }
+  return root;
+}
+// Un elemento por día natural, incluidos los días sin piezas.
+function days(list){
+  const by=new Map();list.forEach(h=>{const k=dayStart(h.t);if(!by.has(k))by.set(k,[]);by.get(k).push(h)});
+  const out=[],end=Math.max(...by.keys());
+  for(let d=new Date(Math.min(...by.keys()));d.getTime()<=end;d.setDate(d.getDate()+1)){
+    const items=by.get(d.getTime())||[];
+    out.push({label:d.toLocaleDateString('es',{day:'2-digit',month:'2-digit'}),n:items.length,...tally(items)});
+  }
+  return out;
+}
+function rateChart(data){
+  const slot=Math.max(26,Math.min(64,Math.floor(420/data.length))),left=40,H=210,base=178,top=16,W=left+data.length*slot+8;
+  const y=v=>base-v*(base-top),x=i=>left+i*slot+slot/2,every=Math.ceil(44/slot);
+  const root=svg('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'Tasa de defecto por día: '+data.filter(d=>d.n).map(d=>d.label+' '+share(d.bad,d.n)).join(', ')});
+  [0,.25,.5,.75,1].forEach(v=>root.append(svg('line',{x1:left,y1:y(v),x2:W,y2:y(v),stroke:'#dfe6e1'}),axisText(left-6,y(v)+4,v*100+'%','end')));
+  let path='',pen=false;
+  data.forEach((d,i)=>{if(!d.n){pen=false;return}path+=(pen?'L':'M')+x(i)+' '+y(d.bad/d.n);pen=true});
+  root.append(svg('path',{d:path,fill:'none',stroke:C.bad,'stroke-width':2}));
+  data.forEach((d,i)=>{
+    if(d.n)root.append(svg('circle',{cx:x(i),cy:y(d.bad/d.n),r:4.5,fill:C.bad,stroke:'#fff','stroke-width':2},
+      svg('title',{},`${d.label}: ${share(d.bad,d.n)} (${d.bad} de ${d.n} piezas)`)));
+    if(i%every===0)root.append(axisText(x(i),base+18,d.label));
+  });
+  return root;
+}
+function paintCharts(){
+  const list=inRange(range),th=info?info.threshold:null;
+  $('scoreNote').textContent='Cuántas piezas hay según el puntaje más alto que el modelo dio a una falla.'+(th!=null?` La línea marca el umbral (${th}): desde ahí es DEFECTO.`:'')+' Muchas piezas cerca de la línea indican casos dudosos.';
+  if(!list.length)return ['byDay','rateDay','byHour','donut','matrix','scores','dayTable'].forEach(k=>$(k).replaceChildren(emptyBox(emptyText())));
+  const data=days(list);
+  $('byDay').replaceChildren(columns(data.map(d=>({label:d.label,tip:`${d.label}: ${d.n} piezas · ${d.ok} OK · ${d.bad} con defecto · ${d.rev} por revisar`,
+    parts:[[d.bad,C.bad],[d.rev,C.rev],[d.ok,C.ok]]})),'Piezas por día: '+data.map(d=>`${d.label}, ${d.n} piezas, ${d.bad} con defecto`).join('; '),900),
+    legend([['Defecto',C.bad],['Revisar',C.rev],['OK',C.ok]]));
+  $('rateDay').replaceChildren(rateChart(data));
+  ['byDay','rateDay'].forEach(k=>$(k).scrollLeft=$(k).scrollWidth);
 
-  const count={ok:0,bad:0,rev:0};
-  hist.forEach(h=>count[category(h)]++);
+  const hours=Array.from({length:24},()=>[]);list.forEach(h=>hours[new Date(h.t).getHours()].push(h));
+  const used=hours.map((v,i)=>v.length?i:-1).filter(i=>i>=0);
+  const hourCols=hours.slice(used[0],used[used.length-1]+1).map((items,i)=>{
+    const hh=String(used[0]+i).padStart(2,'0')+':00',bad=tally(items).bad;
+    return{label:hh,tip:`${hh}: ${bad} con defecto de ${items.length} piezas`,parts:[[bad,C.bad]]};
+  });
+  $('byHour').replaceChildren(columns(hourCols,'Fallos por hora del día: '+hourCols.map(c=>c.tip).join('; '),420));
+
+  const count=tally(list);
   const ring=svg('svg',{viewBox:'0 0 200 200',width:200,height:200,role:'img','aria-label':PARTS.map(([l,k])=>l+': '+count[k]).join(', ')});
   let off=0;
-  PARTS.forEach(([,k])=>{
-    const share=count[k]/hist.length*100;if(!share)return;
+  PARTS.forEach(([l,k])=>{
+    const part=count[k]/list.length*100;if(!part)return;
     ring.append(svg('circle',{cx:100,cy:100,r:70,fill:'none',stroke:C[k],'stroke-width':32,pathLength:100,
-      'stroke-dasharray':share+' '+(100-share),'stroke-dashoffset':-off,transform:'rotate(-90 100 100)'}));
-    off+=share;
+      'stroke-dasharray':part+' '+(100-part),'stroke-dashoffset':-off,transform:'rotate(-90 100 100)'},svg('title',{},`${l}: ${count[k]}`)));
+    off+=part;
   });
-  ring.append(svg('text',{x:100,y:102,'text-anchor':'middle','font-size':28,'font-weight':700},hist.length),
-    svg('text',{x:100,y:122,'text-anchor':'middle','font-size':12,fill:'#5f6b64'},hist.length===1?'pieza':'piezas'));
-  $('donut').replaceChildren(ring,legend(PARTS.map(([l,k])=>[`${l}: ${count[k]} (${pct(count[k]/hist.length)})`,C[k]])),
-    el('p',{className:'small mut',textContent:'«Revisar»: pendientes de QA. Las demás usan la respuesta de QA si la hay.'}));
+  ring.append(svg('text',{x:100,y:102,'text-anchor':'middle','font-size':28,'font-weight':700},list.length),
+    axisText(100,122,list.length===1?'pieza':'piezas'));
+  $('donut').replaceChildren(ring,legend(PARTS.map(([l,k])=>[`${l}: ${count[k]} (${share(count[k],list.length)})`,C[k]])));
+
+  const qa=list.filter(h=>h.qa);
+  const cell=(model,real,text)=>el('td',{className:model===real?'hit':'miss'},
+    el('b',{textContent:qa.filter(h=>h.verdict===model&&h.qa===real).length}),el('span',{className:'small',textContent:text}));
+  $('matrix').replaceChildren(qa.length?el('table',{className:'matrix'},
+    el('thead',{},el('tr',{},el('th',{}),el('th',{scope:'col',textContent:'QA: tiene defecto'}),el('th',{scope:'col',textContent:'QA: está OK'}))),
+    el('tbody',{},
+      el('tr',{},el('th',{scope:'row',textContent:'Modelo: DEFECTO'}),cell('DEFECTO','DEFECTO','acierto'),cell('DEFECTO','OK','falsa alarma')),
+      el('tr',{},el('th',{scope:'row',textContent:'Modelo: OK'}),cell('OK','DEFECTO','defecto no visto'),cell('OK','OK','acierto'))))
+    :emptyBox('QA todavía no ha respondido ninguna pieza de este periodo.'));
+
+  const bins=Array(20).fill(0);list.forEach(h=>bins[Math.min(19,Math.floor(h.top*20+1e-9))]++);
+  $('scores').replaceChildren(columns(bins.map((n,i)=>({label:i%2?'':(i/20).toFixed(1),tip:`Puntaje ${(i/20).toFixed(2)} a ${((i+1)/20).toFixed(2)}: ${n} piezas`,parts:[[n,'#4a6fa5']]})),
+    'Distribución del puntaje de falla',900,th!=null?[th*20,'Umbral '+th]:null));
+
+  $('dayTable').replaceChildren(table(['Día','Piezas','OK','Defecto','Revisar','Tasa de defecto'],
+    data.filter(d=>d.n).reverse().map(d=>[d.label,String(d.n),String(d.ok),String(d.bad),String(d.rev),share(d.bad,d.n)])));
 }
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
+  range=Number(b.dataset.r);
+  document.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  paintKpis();paintCharts();
+});
 
 /* ---------- Modelo ---------- */
 function paintInfo(error){
   const box=$('ficha');
-  if(info)$('footVer').textContent='Modelo: '+info.version;
+  if(info){$('footVer').textContent='Modelo: '+info.version;paintCharts()}
   if(!auth)return box.replaceChildren(emptyBox('Inicia sesión para ver la ficha del modelo.'));
   if(error)return box.replaceChildren(el('p',{className:'error',textContent:'No se pudo cargar la ficha. '+error}),
     el('button',{textContent:'Reintentar',onclick:loadInfo}));
@@ -651,15 +791,16 @@ function route(){
   $('title').textContent=TITLES[view];
   window.scrollTo(0,0);
   syncCamera();
-  if(view==='indicadores'){loadStats();paintCharts()}
+  if(view!=='camaras'&&view!=='modelo')loadData();
   if(view==='modelo')loadInfo();
 }
 window.addEventListener('hashchange',route);
 
-paintHistory();paintStats();paintInfo();paintAuth();
+store.set('pc10_hist',null);
+paintData();paintInfo();paintAuth();
 route();
 if(!auth)showLogin();
-if(auth){if(view!=='indicadores')loadStats();if(view!=='modelo')loadInfo()}
+if(auth){if(view==='camaras'||view==='modelo')loadData();if(view!=='modelo')loadInfo()}
 checkHealth();setInterval(checkHealth,30000);
 </script>
 </body>

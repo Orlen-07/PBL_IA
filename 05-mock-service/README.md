@@ -7,6 +7,7 @@
 | `POST /predict` (campo `file`) | sí | `verdict`, `confidence`, `mode`, `detections[{bbox,score}]`, `image_size`, `inference_ms` |
 | `POST /feedback` | sí | QA confirma o corrige un veredicto (`request_id`, `true_verdict`) |
 | `GET /stats` | sí | piezas, tasa de defecto, % a revisión, desacuerdos de QA |
+| `GET /history` | sí | todas las inspecciones registradas, con la respuesta de QA (`?limit=`, 20000 por defecto) |
 | `GET /` | no (la API pide credenciales) | interfaz web de demostración |
 
 Auth: HTTP Basic (`API_USER`/`API_PASS`) o `Bearer INFO_TOKEN`.

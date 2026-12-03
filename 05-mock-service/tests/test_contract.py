@@ -91,3 +91,18 @@ def test_cabeceras_y_feedback():
 def test_feedback_desconocido():
     r = client.post("/feedback", json={"request_id": "0" * 32, "true_verdict": "OK"}, auth=BASIC)
     assert r.status_code == 404
+
+
+def test_history_requiere_auth():
+    assert client.get("/history").status_code == 401
+
+
+def test_history_une_predicciones_y_qa():
+    assert client.get("/history", auth=BASIC).json() == {"total": 0, "items": []}
+    ids = [client.post("/predict", files=png(), auth=BASIC).headers["x-request-id"] for _ in range(3)]
+    client.post("/feedback", json={"request_id": ids[1], "true_verdict": "OK"}, auth=BASIC)
+    d = client.get("/history", auth=BASIC).json()
+    assert d["total"] == 3 and [i["request_id"] for i in d["items"]] == ids
+    assert [i["qa"] for i in d["items"]] == [None, "OK", None]
+    assert d["items"][0]["n_detections"] == 1 and "image_sha256" not in d["items"][0]
+    assert [i["request_id"] for i in client.get("/history?limit=1", auth=BASIC).json()["items"]] == ids[-1:]
