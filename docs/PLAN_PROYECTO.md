@@ -288,7 +288,7 @@ Cómo se verifica: (test, métrica, archivo)
 ## 10. Checklist de progreso (Claude Code lo marca al cerrar cada fase)
 
 - [x] P0 higiene del repo y secretos
-- [ ] P1 dataset auditado, manifiesto, Gate G1 → `001-alcance.md`
+- [x] P1 dataset auditado, manifiesto, Gate G1 → `001-alcance.md`
 - [ ] P2 etiquetas y guía de anotación (según Gate G1)
 - [ ] P3 splits agrupados, tests anti-fuga, `evaluate.py`, `002`/`003`
 - [ ] P4 modelo entrenado, tarjeta de modelo, Gate G2 → `004-modelo.md`
