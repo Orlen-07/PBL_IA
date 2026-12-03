@@ -329,3 +329,18 @@ Fecha: 2026-12-02. Decisión del equipo sobre el Gate G1: no hay más fotos; se 
 4. **Incertidumbre:** IC 95 % por bootstrap por grupo; serán amplios. McNemar y DeLong no aplican; baseline COCO vs YOLO11n se compara de forma descriptiva más bootstrap.
 5. **Umbral τ:** sobre predicciones fuera de pliegue, máximo F2 a nivel caja (más peso al recall). Es optimista porque no hay test independiente.
 6. **Clases:** se entrenan las 3 (`classes.txt`: 0 `Cuchilla`, 1 `Falla`, 2 `Mango`); solo `Falla` cuenta como defecto (D5). El servicio debe usar `DEFECT_CLASSES=Falla`, con mayúscula, o comparar sin distinguir mayúsculas.
+
+---
+
+## Adenda B: ajustes tras revisar la Entrega 2
+
+Fecha: 2026-12-02. Donde difiera, esta adenda reemplaza a las fases P6, P7, P9 y P11 y a lo anterior del plan.
+
+1. **P9, champion/challenger:** hoy no hay test independiente (Adenda A). El "conjunto de prueba fijo" será el **primer lote de machetes nuevos de IMACASA**, con piezas OK y con defecto etiquetadas por QA, congelado y versionado por hash. Mientras no exista, la compuerta usa la validación cruzada agrupada y **se declara no independiente**.
+2. **P7, credenciales y túnel:** el profesor corre pruebas automatizadas y necesita la URL del túnel antes de la presentación. El dominio ngrok y las credenciales finales se fijan **al menos 1 día antes**, se le envían y **no se rotan después**. Sustituye la instrucción de P7.5 de rotar justo antes de la entrega.
+3. **P6 y P11, demo y muestras:** no hay piezas OK. El caso OK de la demo es una vista sin `Falla` detectada y se rotula **"vista sin Falla detectada, no pieza certificada buena"** (vale también para P10). `tests/samples/` es **entregable**, porque el profesor prueba con imágenes del repo. El `README.md` debe traer los **4 comandos `curl` de la Entrega 2**.
+4. **P11, sección 9 del reporte:** además de lo previsto, incluir:
+   - la decisión explícita **edge o cloud**, con los requisitos de cómputo en el borde (si es edge) o la ubicación en la nube (si es cloud);
+   - las herramientas MLOps;
+   - los siguientes pasos para refinar el modelo de visión.
+5. **P11, sección 4 del reporte:** la tabla de datos lleva **una fila por tipo de defecto dentro de `Falla`**, con la cantidad convertida a **machetes físicos** y la curva de aprendizaje (`curva_aprendizaje.md`) como evidencia. Los tipos dependen de la respuesta del anotador (`guia_anotacion.md`, pregunta 1), aún pendiente. La curva no permite extrapolar cuántos machetes harían falta: las cantidades se presentan como estimación con sus supuestos, no como resultado de la curva.
