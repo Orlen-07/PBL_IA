@@ -155,6 +155,80 @@ main{padding:16px 12px 40px}
 nav svg{display:none}
 .tips{grid-template-columns:minmax(0,1fr)}
 }
+.alerts{display:grid;gap:8px;padding:12px 24px 0;max-width:1200px}
+.alert{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 14px;border-radius:10px;border:2px solid var(--r);background:var(--r-l);color:#7d1818;font-weight:600}
+.alert.warn{border-color:var(--o);background:var(--o-l);color:#5c3500}
+.alert svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.alert span{flex:1;min-width:12em}
+.alert button{min-height:32px;padding:3px 12px;font-size:.85rem}
+.monitor .app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:auto}
+.monitor aside,.monitor header{display:none}
+.monitor .app>div{display:flex;flex-direction:column;flex:1;min-height:0}
+.monitor .stripe{height:8px;flex:none}
+.monitor .alerts{max-width:none;display:flex;flex-wrap:wrap;padding:1.2vh 2vw 0}
+.monitor .alert{flex:1 1 320px;font-size:clamp(1.05rem,1.5vw,1.8rem)}
+.monitor main{max-width:none;flex:1;display:flex;flex-direction:column;min-height:0;padding:1.5vh 2vw}
+#v-monitor{flex:1;display:flex;flex-direction:column;gap:1.5vh;min-height:0}
+.mon-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.mon-top .logo{width:clamp(120px,13vw,260px)}
+.mon-clock{text-align:center}
+.mon-clock b{display:block;font-size:clamp(2.4rem,min(5vw,9vh),6rem);line-height:1;font-variant-numeric:tabular-nums}
+.mon-clock span{font-size:clamp(1rem,1.5vw,1.6rem)}
+.mon-ctl{display:grid;gap:6px;justify-items:end}
+.mon-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vw}
+.mon-kpis .kpi{padding:1vh 1.2vw;border-top-width:8px;text-align:center}
+.mon-kpis .kpi.bad,.mon-kpis .kpi.warn{border-width:3px;border-top-width:8px}
+.mon-kpis .kpi span,.mon-kpis .kpi small{color:var(--ink);font-size:clamp(1rem,1.6vw,1.8rem)}
+.mon-kpis .kpi b{font-size:clamp(4rem,min(7vw,12vh),9rem);line-height:1.05}
+.mon-kpis .kpi.bad b{color:var(--r)}
+.mon-main{flex:1;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:1.2vw;min-height:240px}
+.mon-main h2{font-size:clamp(1.1rem,1.7vw,2rem)}
+.mon-last{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;border-radius:12px;background:var(--g);color:#fff;text-align:center;padding:8px;font-size:clamp(1.1rem,1.7vw,2rem)}
+.mon-last.bad{background:var(--r)}.mon-last.none{background:var(--bg);color:var(--mut)}
+.mon-last b{font-size:clamp(3.5rem,min(8vw,15vh),11rem);line-height:1}
+.mon-last code{font-size:inherit}
+#monChart{flex:1;position:relative;min-height:180px}
+#monChart>*{position:absolute;inset:0;width:100%;height:100%}
+#monChart>.empty{display:grid;place-items:center}
+.sheet{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:800px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;border-bottom:4px solid var(--g);padding-bottom:10px}
+.rep-head .logo{width:150px}
+.rep-head>div{flex:1;min-width:240px}
+.sheet .kpis{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.sheet .kpi{padding:8px 10px}.sheet .kpi b{font-size:1.5rem}
+.sheet .card{box-shadow:none}
+.sheet .donut{display:flex;flex-wrap:wrap;align-items:center;gap:24px}
+.sheet .donut>svg{width:150px}
+.sheet table{min-width:0;font-size:.85rem}
+.sheet th,.sheet td{padding:3px 8px}
+.sheet .chip{padding:0 8px}
+.sign{margin-top:18px}
+input[type=datetime-local]{font:inherit;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:#fff}
+@media (max-width:799px){
+.alerts{padding:10px 12px 0}
+.mon-kpis{grid-template-columns:minmax(0,1fr)}
+.mon-main{flex:none;grid-template-columns:minmax(0,1fr)}
+.mon-main .card{min-height:260px}
+.mon-ctl{justify-items:start}
+.sheet .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@page{size:letter;margin:14mm}
+@media print{
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#fff;font-size:12px}
+.app{display:block;min-height:0}
+aside,header,.stripe,.alerts,.noprint,.view:not(#v-reporte){display:none!important}
+main{padding:0;max-width:none}
+.sheet{display:block;max-width:none}
+.sheet>*{margin-bottom:10px}
+.sheet .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.sheet .card,.sheet .kpi,.rep-head,.rep-end,tr{break-inside:avoid}
+.sheet .scroll{overflow:visible}
+.sheet th,.sheet td{padding:0 6px;font-size:11px;line-height:17px;white-space:nowrap}
+.sheet .chip{line-height:14px;font-size:10px}
+.sheet .card{padding:10px 14px;gap:6px}
+.sign{margin-top:8px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -200,6 +274,7 @@ nav svg{display:none}
     <a href="#indicadores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Indicadores</a>
     <a href="#camaras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3zM12 16a3 3 0 100-6 3 3 0 000 6"/></svg>Cámaras</a>
     <a href="#modelo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Modelo</a>
+    <a href="#monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg>Monitor</a>
   </nav>
   <footer><div><span class="dot" id="footDot"></span><span id="footState">Comprobando servicio…</span></div><div class="mut" id="footVer">Modelo: —</div></footer>
 </aside>
@@ -211,6 +286,7 @@ nav svg{display:none}
     <button id="logoutBtn">Cerrar sesión</button>
   </header>
   <div class="stripe"></div>
+  <div class="alerts" id="alerts" aria-live="polite" hidden></div>
   <main>
 
     <div class="view" id="v-inspeccionar">
@@ -274,7 +350,7 @@ nav svg{display:none}
     <div class="view" id="v-indicadores" hidden>
       <div class="row between">
         <div class="seg" role="group" aria-label="Periodo"><button data-r="1" aria-pressed="false">Hoy</button><button data-r="7" aria-pressed="false">7 días</button><button data-r="30" aria-pressed="false">30 días</button><button data-r="0" aria-pressed="true">Todo</button></div>
-        <div class="row"><span class="small mut" id="updated" role="status"></span><button id="refresh">Actualizar</button></div>
+        <div class="row"><span class="small mut" id="updated" role="status"></span><button id="refresh">Actualizar</button><button id="toMonitor">Modo monitor</button><button class="primary" id="toReport">Reporte del turno</button></div>
       </div>
       <p class="error soft small" data-dataerr role="alert" hidden></p>
       <div class="kpis six" id="kpiRange"></div>
@@ -354,13 +430,43 @@ nav svg{display:none}
       </div>
     </div>
 
+    <div class="view" id="v-monitor" hidden>
+      <div class="mon-top">
+        <img class="logo" id="logoMon" alt="IMACASA" width="158" height="48">
+        <div class="mon-clock"><b id="monClock"></b><span id="monDate"></span></div>
+        <div class="mon-ctl">
+          <div class="row"><button id="monFull" hidden>Pantalla completa</button><button id="monExit">Salir del monitor</button></div>
+          <span class="chip" id="monState" role="status"></span>
+        </div>
+      </div>
+      <div class="mon-kpis" id="monKpis"></div>
+      <div class="mon-main">
+        <section class="card"><h2>Última pieza</h2><div class="mon-last none" id="monLast"></div></section>
+        <section class="card"><h2>Piezas por hora de hoy</h2><div id="monChart"></div><div class="legend" id="monLegend"></div></section>
+      </div>
+    </div>
+
+    <div class="view" id="v-reporte" hidden>
+      <div class="row noprint">
+        <label>Desde<input type="datetime-local" id="repFrom"></label>
+        <label>Hasta<input type="datetime-local" id="repTo"></label>
+        <button class="primary" id="repPrint">Imprimir / Guardar como PDF</button>
+        <button id="repBack">Volver</button>
+      </div>
+      <p class="error soft small noprint" data-dataerr role="alert" hidden></p>
+      <div class="sheet" id="sheet"></div>
+    </div>
+
   </main>
 </div>
 </div>
 <script>
+// Alertas: ajustar aquí.
+const ALERT_STREAK=3, ALERT_WINDOW=10, ALERT_RATE=0.5, ALERT_MIN=10;
+const MONITOR_MS=30000;
 const $=i=>document.getElementById(i);
-$('logoApp').src=$('logoLogin').src;
-const TITLES={inspeccionar:'Inspeccionar',historial:'Historial',indicadores:'Indicadores',camaras:'Cámaras',modelo:'Modelo'};
+$('logoApp').src=$('logoMon').src=$('logoLogin').src;
+const TITLES={inspeccionar:'Inspeccionar',historial:'Historial',indicadores:'Indicadores',camaras:'Cámaras',modelo:'Modelo',monitor:'Monitor',reporte:'Reporte del turno'};
 const store={
   get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},
   set(k,v){try{v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -368,6 +474,7 @@ const store={
 let auth=store.get('pc10_auth'), info=null;
 let hist=[], total=0, loaded=false, range=0, page=0;
 let view='inspeccionar', current=null, busy=false, stream=null, camSeq=0, dataSeq=0, infoSeq=0;
+let okAt=0, dataFail=false, alertsOn=0, repEdited=false;
 
 const el=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
 const pct=x=>x===null||x===undefined?'—':Math.round(x*100)+'%';
@@ -406,13 +513,13 @@ function showLogin(msg){
 }
 function setAuth(a){
   auth=a;store.set('pc10_auth',a);
-  if(!a){hist=[];total=0;loaded=false;info=null;dataSeq++;infoSeq++;$('footVer').textContent='Modelo: —'}
-  paintAuth();paintData();paintInfo();syncCamera();
+  if(!a){hist=[];total=0;loaded=false;info=null;dataSeq++;infoSeq++;okAt=0;dataFail=false;repEdited=false;$('sheet').replaceChildren();$('footVer').textContent='Modelo: —'}
+  paintAuth();paintData();paintInfo();syncCamera();syncMonitor();
 }
 function paintAuth(){
   $('login').hidden=!!auth;$('app').hidden=!auth;
   $('userName').textContent=auth?auth.u:'';
-  document.title=(auth?'':'Acceso · ')+'Inspección PC10 · Montaje de machetes';
+  paintTitle();
   $('pick').disabled=!auth||busy;
   $('shot').disabled=!auth||busy||!stream||!$('video').videoWidth;
   $('refresh').disabled=!auth;
@@ -436,7 +543,7 @@ $('loginForm').onsubmit=async e=>{
     if(r.status===401)return wrong();
     if(!r.ok)return loginError(await errorText(r));
     const data=await r.json();
-    setAuth(a);info=data;paintInfo();loadData();
+    setAuth(a);info=data;if(view==='reporte')defaultPeriod();paintInfo();loadData();
     if(!$('resErr').hidden)showPart('resEmpty');
     $('p').value='';showPassword(false);
     $('title').focus();
@@ -465,12 +572,13 @@ async function loadData(){
   if(!auth)return paintData();
   const seq=++dataSeq;$('refresh').textContent='Actualizando…';paintData();
   try{
-    const d=await (await api('/history?limit=100000')).json();
+    const d=await (await api('/history?limit=100000',{signal:AbortSignal.timeout(25000)})).json();
     if(seq!==dataSeq)return;
-    hist=d.items.map(toPiece).sort((a,b)=>b.t-a.t);total=d.total;loaded=true;dataError();
+    hist=d.items.map(toPiece).sort((a,b)=>b.t-a.t);total=d.total;loaded=true;okAt=Date.now();dataFail=false;dataError();
     $('updated').textContent='Actualizado '+hhmm(Date.now());
   }catch(e){
     if(seq!==dataSeq)return;
+    dataFail=true;
     dataError(e.status===404?'Este servicio todavía no tiene /history. Hay que reconstruirlo con la versión nueva (docker compose up --build -d).':'No se pudo cargar el historial. '+e.message);
   }finally{$('refresh').textContent='Actualizar'}
   paintData();
@@ -508,7 +616,7 @@ function paintKpis(){
     kpi('Cobertura de QA',share(qa.length,list.length),'piezas con respuesta de QA'),
     kpi('Tiempo típico',ms.length?seconds(q(.5)):'—',ms.length?'95 % en '+seconds(q(.95))+' o menos':'sin datos'));
 }
-function paintData(){paintKpis();paintRecent();paintHistory();paintCharts()}
+function paintData(){paintKpis();paintRecent();paintHistory();paintCharts();paintAlerts();paintMonitor();paintReport()}
 
 /* ---------- Cámara ---------- */
 function camState(chip,cls,msg){
@@ -745,25 +853,21 @@ function rateChart(data){
   });
   return root;
 }
-function paintCharts(){
-  const list=inRange(range),th=info?info.threshold:null;
-  $('scoreNote').textContent='Cuántas piezas hay según el puntaje más alto que el modelo dio a una falla.'+(th!=null?` La línea marca el umbral (${th}): desde ahí es DEFECTO.`:'')+' Muchas piezas cerca de la línea indican casos dudosos.';
-  if(!list.length)return ['byDay','rateDay','byHour','donut','matrix','scores','dayTable'].forEach(k=>$(k).replaceChildren(emptyBox(emptyText())));
-  const data=days(list);
-  $('byDay').replaceChildren(columns(data.map(d=>({label:d.label,tip:`${d.label}: ${d.n} piezas · ${d.ok} OK · ${d.bad} con defecto · ${d.rev} por revisar`,
-    parts:[[d.bad,C.bad],[d.rev,C.rev],[d.ok,C.ok]]})),'Piezas por día: '+data.map(d=>`${d.label}, ${d.n} piezas, ${d.bad} con defecto`).join('; '),900),
-    legend([['Defecto',C.bad],['Revisar',C.rev],['OK',C.ok]]));
-  $('rateDay').replaceChildren(rateChart(data));
-  ['byDay','rateDay'].forEach(k=>$(k).scrollLeft=$(k).scrollWidth);
-
+// Columnas por hora del día, desde la primera hasta la última hora con piezas.
+function hourColumns(list,col){
   const hours=Array.from({length:24},()=>[]);list.forEach(h=>hours[new Date(h.t).getHours()].push(h));
   const used=hours.map((v,i)=>v.length?i:-1).filter(i=>i>=0);
-  const hourCols=hours.slice(used[0],used[used.length-1]+1).map((items,i)=>{
-    const hh=String(used[0]+i).padStart(2,'0')+':00',bad=tally(items).bad;
-    return{label:hh,tip:`${hh}: ${bad} con defecto de ${items.length} piezas`,parts:[[bad,C.bad]]};
+  return hours.slice(used[0],used[used.length-1]+1).map((items,i)=>col(items,String(used[0]+i).padStart(2,'0')+':00'));
+}
+function stackedHours(list,width){
+  const cols=hourColumns(list,(items,hh)=>{
+    const c=tally(items);
+    return{label:hh,tip:`${hh}: ${items.length} piezas · ${c.ok} OK · ${c.bad} con defecto · ${c.rev} por revisar`,parts:[[c.bad,C.bad],[c.rev,C.rev],[c.ok,C.ok]]};
   });
-  $('byHour').replaceChildren(columns(hourCols,'Fallos por hora del día: '+hourCols.map(c=>c.tip).join('; '),420));
-
+  return columns(cols,'Piezas por hora: '+cols.map(c=>c.tip).join('; '),width);
+}
+const stackLegend=()=>legend([['Defecto',C.bad],['Revisar',C.rev],['OK',C.ok]]);
+function donut(list){
   const count=tally(list);
   const ring=svg('svg',{viewBox:'0 0 200 200',width:200,height:200,role:'img','aria-label':PARTS.map(([l,k])=>l+': '+count[k]).join(', ')});
   let off=0;
@@ -775,7 +879,26 @@ function paintCharts(){
   });
   ring.append(svg('text',{x:100,y:102,'text-anchor':'middle','font-size':28,'font-weight':700},list.length),
     axisText(100,122,list.length===1?'pieza':'piezas'));
-  $('donut').replaceChildren(ring,legend(PARTS.map(([l,k])=>[`${l}: ${count[k]} (${share(count[k],list.length)})`,C[k]])));
+  return[ring,legend(PARTS.map(([l,k])=>[`${l}: ${count[k]} (${share(count[k],list.length)})`,C[k]]))];
+}
+function paintCharts(){
+  const list=inRange(range),th=info?info.threshold:null;
+  $('scoreNote').textContent='Cuántas piezas hay según el puntaje más alto que el modelo dio a una falla.'+(th!=null?` La línea marca el umbral (${th}): desde ahí es DEFECTO.`:'')+' Muchas piezas cerca de la línea indican casos dudosos.';
+  if(!list.length)return ['byDay','rateDay','byHour','donut','matrix','scores','dayTable'].forEach(k=>$(k).replaceChildren(emptyBox(emptyText())));
+  const data=days(list);
+  $('byDay').replaceChildren(columns(data.map(d=>({label:d.label,tip:`${d.label}: ${d.n} piezas · ${d.ok} OK · ${d.bad} con defecto · ${d.rev} por revisar`,
+    parts:[[d.bad,C.bad],[d.rev,C.rev],[d.ok,C.ok]]})),'Piezas por día: '+data.map(d=>`${d.label}, ${d.n} piezas, ${d.bad} con defecto`).join('; '),900),
+    legend([['Defecto',C.bad],['Revisar',C.rev],['OK',C.ok]]));
+  $('rateDay').replaceChildren(rateChart(data));
+  ['byDay','rateDay'].forEach(k=>$(k).scrollLeft=$(k).scrollWidth);
+
+  const hours=hourColumns(list,(items,hh)=>{
+    const bad=tally(items).bad;
+    return{label:hh,tip:`${hh}: ${bad} con defecto de ${items.length} piezas`,parts:[[bad,C.bad]]};
+  });
+  $('byHour').replaceChildren(columns(hours,'Fallos por hora del día: '+hours.map(c=>c.tip).join('; '),420));
+
+  $('donut').replaceChildren(...donut(list));
 
   const qa=list.filter(h=>h.qa);
   const cell=(model,real,text)=>el('td',{className:model===real?'hit':'miss'},
@@ -804,6 +927,7 @@ document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
 function paintInfo(error){
   const box=$('ficha');
   if(info){$('footVer').textContent='Modelo: '+info.version;paintCharts()}
+  paintReport();
   if(!auth)return box.replaceChildren(emptyBox('Inicia sesión para ver la ficha del modelo.'));
   if(error)return box.replaceChildren(el('p',{className:'error',textContent:'No se pudo cargar la ficha. '+error}),
     el('button',{textContent:'Reintentar',onclick:loadInfo}));
@@ -823,14 +947,175 @@ async function loadInfo(){
   catch(e){if(seq===infoSeq){info=null;paintInfo(e.message)}}
 }
 
+/* ---------- Alertas ---------- */
+const hm=t=>new Date(t).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+const result=h=>h.qa||h.verdict;
+function currentAlerts(){
+  const out=[];
+  if(hist.length>=ALERT_STREAK&&hist.slice(0,ALERT_STREAK).every(h=>result(h)==='DEFECTO'))
+    out.push({rule:'racha',text:`${ALERT_STREAK} defectos seguidos (última a las ${hm(hist[0].t)})`});
+  const last=hist.slice(0,ALERT_WINDOW),rate=last.filter(h=>result(h)==='DEFECTO').length/(last.length||1);
+  if(hist.length>=ALERT_MIN&&rate>=ALERT_RATE)
+    out.push({rule:'tasa',text:`Tasa de defecto de ${Math.round(rate*100)} % en las últimas ${last.length} piezas`});
+  const pending=hist.filter(h=>h.review&&!h.qa).length;
+  if(pending)out.push({rule:'revision',warn:true,text:pending===1?'1 pieza espera revisión manual de QA':pending+' piezas esperan revisión manual de QA'});
+  return out.slice(0,3);
+}
+const ackKey=a=>'pc10_ack_'+a.rule+'_'+hist[0].rid;
+function alertIcon(warn){
+  return svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:warn?'M12 3a9 9 0 100 18 9 9 0 000-18M12 7v5l3 2':'M12 3L2 21h20zM12 10v5M12 18h.01'}));
+}
+let alertSig='';
+function paintAlerts(){
+  const active=currentAlerts().filter(a=>!store.get(ackKey(a)));
+  alertsOn=active.length;
+  const shown=['inspeccionar','indicadores','monitor'].includes(view);
+  $('alerts').hidden=!shown||!active.length;
+  // Solo se redibuja si cambia, para que el lector de pantalla no lo repita en cada actualización.
+  const sig=view+JSON.stringify(active.map(a=>[ackKey(a),a.text]));
+  if(sig!==alertSig){
+    alertSig=sig;
+    $('alerts').replaceChildren(...active.map(a=>el('div',{className:'alert'+(a.warn?' warn':'')},
+      alertIcon(a.warn),el('span',{textContent:(a.warn?'Aviso: ':'Alerta: ')+a.text}),
+      ...(a.rule==='revision'?[el('button',{type:'button',textContent:'Ver historial',onclick:()=>{
+        $('hRange').value='0';$('hFilter').value='rev';page=0;location.hash='historial'}})]:[]),
+      el('button',{type:'button',textContent:'Entendido',onclick:()=>{store.set(ackKey(a),1);paintAlerts()}}))));
+  }
+  paintTitle();
+}
+function paintTitle(){
+  document.title=(auth&&alertsOn?'(!) ':'')+(auth?'':'Acceso · ')+'Inspección PC10 · Montaje de machetes';
+}
+
+/* ---------- Modo monitor ---------- */
+let monTimer=0, clockTimer=0, wake=null, backTo='indicadores';
+const monitoring=()=>!!auth&&view==='monitor';
+function ago(t){
+  const m=Math.max(0,Math.floor((Date.now()-t)/60000));
+  if(m<1)return 'hace menos de 1 min';
+  if(m<60)return 'hace '+m+' min';
+  if(m<1440)return 'hace '+Math.floor(m/60)+' h '+(m%60)+' min';
+  const d=Math.floor(m/1440);return 'hace '+d+(d===1?' día':' días');
+}
+function paintClock(){
+  const now=new Date();
+  $('monClock').textContent=hhmm(now);
+  $('monDate').textContent=now.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  if(hist.length&&$('monAgo'))$('monAgo').textContent=ago(hist[0].t);
+}
+function paintMonitor(){
+  if(!monitoring())return;
+  $('monState').className='chip '+(dataFail?'orange':okAt?'green':'');
+  const dot=el('span',{className:'dot '+(dataFail?'down':okAt?'up':'')});
+  $('monState').replaceChildren(dot,dataFail?(okAt?'Sin conexión, datos de las '+hhmm(okAt):'Sin conexión, todavía sin datos'):okAt?'Actualizado '+hhmm(okAt):'Cargando…');
+  const today=inRange(1),c=tally(today),num=v=>loaded?String(v):'—';
+  $('monKpis').replaceChildren(
+    kpi('Piezas hoy',num(today.length),'inspeccionadas'),
+    kpi('Defectos hoy',num(c.bad),share(c.bad,today.length)+' de las piezas','bad'),
+    kpi('Pendientes de revisión',num(c.rev),'de las piezas de hoy','warn'));
+  const h=hist[0];
+  $('monLast').className='mon-last'+(!h?' none':result(h)==='OK'?'':' bad');
+  $('monLast').replaceChildren(...(h?[
+    el('b',{textContent:result(h)}),
+    el('div',{},hm(h.t)+' · ID ',el('code',{textContent:(h.rid||'—').slice(0,8)})),
+    el('div',{id:'monAgo',textContent:ago(h.t)}),
+    ...(h.qa&&h.qa!==h.verdict?[el('div',{textContent:'Corregido por QA'})]:h.review&&!h.qa?[el('strong',{textContent:'Pendiente de revisión de QA'})]:[])
+  ]:[el('div',{textContent:loaded?'Aún no hay piezas registradas.':'Sin datos.'})]));
+  if(today.length){
+    const chart=stackedHours(today,620);chart.setAttribute('width','100%');chart.setAttribute('height','100%');
+    $('monChart').replaceChildren(chart);
+  }else $('monChart').replaceChildren(emptyBox(loaded?'Hoy todavía no hay piezas.':'Sin datos.'));
+  $('monLegend').replaceChildren(...stackLegend().children);
+  paintClock();
+}
+async function keepAwake(){
+  if(!monitoring()||wake||document.visibilityState!=='visible')return;
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    if(!monitoring()||wake)return lock.release();
+    wake=lock;lock.addEventListener('release',()=>{if(wake===lock)wake=null});
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',keepAwake);
+function syncMonitor(){
+  const on=monitoring();
+  document.body.classList.toggle('monitor',on);
+  if(on){
+    if(monTimer)return;
+    monTimer=setInterval(loadData,MONITOR_MS);clockTimer=setInterval(paintClock,1000);
+    paintMonitor();keepAwake();
+  }else if(monTimer){
+    clearInterval(monTimer);clearInterval(clockTimer);monTimer=clockTimer=0;
+    if(wake){wake.release().catch(()=>{});wake=null}
+    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  }
+}
+$('monFull').hidden=!document.fullscreenEnabled;
+$('monFull').onclick=async()=>{
+  try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){}
+};
+document.addEventListener('fullscreenchange',()=>$('monFull').textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa');
+$('monExit').onclick=()=>{location.hash=backTo};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&monitoring())location.hash=backTo});
+$('toMonitor').onclick=()=>{location.hash='monitor'};
+
+/* ---------- Reporte del turno ---------- */
+const localValue=t=>{const d=new Date(t);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+function defaultPeriod(){
+  if(repEdited)return;
+  $('repFrom').value=localValue(dayStart(Date.now()));$('repTo').value=localValue(Date.now());
+}
+function paintReport(){
+  if(!auth||view!=='reporte')return;
+  const from=Date.parse($('repFrom').value),to=Date.parse($('repTo').value);
+  const valid=from<=to,list=valid?hist.filter(h=>h.t>=from&&h.t<to+60000):[];
+  const when=t=>new Date(t).toLocaleString('es',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const model=info?`Modelo ${info.model} · versión ${info.version} · datos ${info.data_version}`:'Modelo: ficha no disponible';
+  const head=el('div',{className:'rep-head'},
+    el('img',{className:'logo',alt:'IMACASA',src:$('logoLogin').src,width:150,height:45}),
+    el('div',{},el('h2',{textContent:'Reporte de inspección · Estación PC10 · Montaje de machetes'}),
+      el('p',{textContent:valid?`Periodo: ${when(from)} a ${when(to)}`:'Periodo: sin definir'}),
+      el('p',{className:'small mut',textContent:`Generado: ${when(Date.now())} · Usuario: ${auth.u}`}),
+      el('p',{className:'small mut',textContent:model})));
+  const end=el('div',{className:'rep-end'},
+    el('p',{className:'sign',textContent:'Revisó: ______________________    Fecha: ______________'}),
+    el('p',{className:'small mut',textContent:'Los resultados son una ayuda para el operador; la decisión final es de QA.'}));
+  const note=!valid?'Revisa las fechas: «Desde» debe ser anterior a «Hasta».':!loaded?'Cargando…':!list.length?'No hay piezas inspeccionadas en este periodo. Prueba con otras fechas.':'';
+  if(note)return $('sheet').replaceChildren(head,emptyBox(note),end);
+  const c=tally(list),qa=list.filter(h=>h.qa),agree=qa.filter(h=>h.qa===h.verdict).length,last=list.slice(0,30);
+  const oneDay=dayStart(from)===dayStart(to);
+  const state=h=>h.qa&&h.qa!==h.verdict?'Corregido por QA: '+h.qa:stateText(h);
+  $('sheet').replaceChildren(head,
+    el('div',{className:'kpis'},
+      kpi('Piezas inspeccionadas',String(list.length),'en el periodo'),
+      kpi('Con defecto',String(c.bad),share(c.bad,list.length)+' del periodo','bad'),
+      kpi('Pendientes de revisión',String(c.rev),share(c.rev,list.length)+' del periodo','warn'),
+      kpi('Confirmadas por QA',String(qa.length),'piezas con respuesta'),
+      kpi('Coinciden con QA',agree+' de '+qa.length,'Muestra pequeña: no mide la precisión del modelo')),
+    el('section',{className:'card'},el('h3',{textContent:'Resultado del periodo'}),el('div',{className:'donut'},...donut(list))),
+    el('section',{className:'card'},el('h3',{textContent:oneDay?'Piezas por hora':'Piezas por hora del día (suma de los días del periodo)'}),stackedHours(list,720),stackLegend()),
+    el('section',{className:'card'},el('h3',{textContent:'Últimas piezas del periodo'}),
+      el('p',{className:'small mut',textContent:`Se muestran las últimas ${last.length} de ${list.length}.`}),
+      el('div',{className:'scroll'},table(['Hora','ID','Veredicto','Confianza','Estado'],last.map(h=>
+        [oneDay?hm(h.t):when(h.t),shortId(h),pill(h.verdict),h.verdict==='OK'?'sin fallas':pct(h.conf),state(h)])))),
+    end);
+}
+$('repFrom').onchange=$('repTo').onchange=()=>{repEdited=true;paintReport()};
+$('repPrint').onclick=()=>window.print();
+$('repBack').onclick=()=>{location.hash='indicadores'};
+$('toReport').onclick=()=>{location.hash='reporte'};
+
 /* ---------- Navegación ---------- */
 function route(){
-  const h=location.hash.slice(1);view=TITLES[h]?h:'inspeccionar';
+  const h=location.hash.slice(1),before=view;view=TITLES[h]?h:'inspeccionar';
+  if(view==='monitor'&&before!=='monitor')backTo=before;
   Object.keys(TITLES).forEach(k=>$('v-'+k).hidden=k!==view);
-  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+(view==='reporte'?'indicadores':view)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('title').textContent=TITLES[view];
   window.scrollTo(0,0);
-  syncCamera();
+  syncCamera();syncMonitor();
+  if(view==='reporte'){defaultPeriod();if(!info)loadInfo()}
+  paintAlerts();paintReport();
   if(view!=='camaras'&&view!=='modelo')loadData();
   if(view==='modelo')loadInfo();
 }
@@ -840,7 +1125,7 @@ store.set('pc10_hist',null);
 paintData();paintInfo();paintAuth();
 route();
 if(!auth)showLogin();
-if(auth){if(view==='camaras'||view==='modelo')loadData();if(view!=='modelo')loadInfo()}
+if(auth){if(view==='camaras'||view==='modelo')loadData();if(view!=='modelo'&&view!=='reporte')loadInfo()}
 checkHealth();setInterval(checkHealth,30000);
 </script>
 </body>
