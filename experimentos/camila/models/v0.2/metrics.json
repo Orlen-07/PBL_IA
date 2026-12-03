@@ -1,0 +1,523 @@
+{
+ "tau": 0.013203,
+ "tau_origen": "máximo F2 de cajas de Falla fuera de pliegue (optimista)",
+ "n_imagenes": 122,
+ "n_grupos": 6,
+ "bootstrap": {
+  "n": 2000,
+  "semilla": 0,
+  "unidad": "grupo"
+ },
+ "metricas": {
+  "Cuchilla.precision": {
+   "valor": 0.3462897526501767,
+   "ic95": [
+    0.26049439905668326,
+    0.4890252976190475
+   ]
+  },
+  "Cuchilla.recall": {
+   "valor": 0.8909090909090909,
+   "ic95": [
+    0.7499208860759494,
+    0.9813084112149533
+   ]
+  },
+  "Cuchilla.f2": {
+   "valor": 0.677731673582296,
+   "ic95": [
+    0.5574043261231281,
+    0.8088235294117647
+   ]
+  },
+  "Cuchilla.mAP50": {
+   "valor": 0.8199982959690462,
+   "ic95": [
+    0.6599154167757706,
+    0.9308337312323023
+   ]
+  },
+  "Cuchilla.mAP50_95": {
+   "valor": 0.5657288829348175,
+   "ic95": [
+    0.4453291377958898,
+    0.6742841086505098
+   ]
+  },
+  "Falla.precision": {
+   "valor": 0.21875,
+   "ic95": [
+    0.08928571428571429,
+    0.3602150537634409
+   ]
+  },
+  "Falla.recall": {
+   "valor": 0.4016393442622951,
+   "ic95": [
+    0.16344004065040652,
+    0.6504854368932039
+   ]
+  },
+  "Falla.f2": {
+   "valor": 0.3441011235955056,
+   "ic95": [
+    0.13966480446927373,
+    0.5564784053156147
+   ]
+  },
+  "Falla.mAP50": {
+   "valor": 0.20671316752165136,
+   "ic95": [
+    0.048746538014277196,
+    0.4517369433530218
+   ]
+  },
+  "Falla.mAP50_95": {
+   "valor": 0.06318087255039065,
+   "ic95": [
+    0.013979915499732383,
+    0.15284969387648092
+   ]
+  },
+  "Mango.precision": {
+   "valor": 0.4225352112676056,
+   "ic95": [
+    0.3409048821548821,
+    0.549618320610687
+   ]
+  },
+  "Mango.recall": {
+   "valor": 0.6896551724137931,
+   "ic95": [
+    0.5293208004851425,
+    0.8961038961038961
+   ]
+  },
+  "Mango.f2": {
+   "valor": 0.6122448979591837,
+   "ic95": [
+    0.47842401500938087,
+    0.7800811221227619
+   ]
+  },
+  "Mango.mAP50": {
+   "valor": 0.6309319302209431,
+   "ic95": [
+    0.45396587211177103,
+    0.8582566767410194
+   ]
+  },
+  "Mango.mAP50_95": {
+   "valor": 0.35228316776827995,
+   "ic95": [
+    0.2561185773763994,
+    0.48980394405791094
+   ]
+  },
+  "Falla.recall_cajas_menores_32px": {
+   "valor": 0.3829787234042553,
+   "ic95": [
+    0.0,
+    0.7694444444444433
+   ]
+  },
+  "Falla.recall_cajas_desde_32px": {
+   "valor": 0.41333333333333333,
+   "ic95": [
+    0.22580645161290322,
+    0.6617647058823529
+   ]
+  },
+  "pieza.sensibilidad": {
+   "valor": 1.0,
+   "ic95": [
+    1.0,
+    1.0
+   ]
+  },
+  "pieza.sensibilidad_con_iou": {
+   "valor": 0.8333333333333334,
+   "ic95": [
+    0.5,
+    1.0
+   ]
+  },
+  "vista.falsas_alarmas_proxy": {
+   "valor": 0.5476190476190477,
+   "ic95": [
+    0.4444444444444444,
+    0.6666666666666666
+   ]
+  },
+  "vista.sensibilidad": {
+   "valor": 0.825,
+   "ic95": [
+    0.7741935483870968,
+    0.8923076923076924
+   ]
+  }
+ },
+ "conteos_cajas": {
+  "Cuchilla": {
+   "tp": 98,
+   "fp": 185,
+   "fn": 12
+  },
+  "Falla": {
+   "tp": 49,
+   "fp": 175,
+   "fn": 73
+  },
+  "Mango": {
+   "tp": 60,
+   "fp": 82,
+   "fn": 27
+  }
+ },
+ "recall_falla_por_grupo": {
+  "M01": {
+   "total": {
+    "aciertos": 18,
+    "cajas": 23,
+    "recall": 0.782608695652174
+   },
+   "menores_32px": {
+    "aciertos": 8,
+    "cajas": 13,
+    "recall": 0.6153846153846154
+   },
+   "desde_32px": {
+    "aciertos": 10,
+    "cajas": 10,
+    "recall": 1.0
+   }
+  },
+  "M02": {
+   "total": {
+    "aciertos": 7,
+    "cajas": 18,
+    "recall": 0.3888888888888889
+   },
+   "menores_32px": {
+    "aciertos": 0,
+    "cajas": 4,
+    "recall": 0.0
+   },
+   "desde_32px": {
+    "aciertos": 7,
+    "cajas": 14,
+    "recall": 0.5
+   }
+  },
+  "M03_04": {
+   "total": {
+    "aciertos": 3,
+    "cajas": 30,
+    "recall": 0.1
+   },
+   "menores_32px": {
+    "aciertos": 0,
+    "cajas": 18,
+    "recall": 0.0
+   },
+   "desde_32px": {
+    "aciertos": 3,
+    "cajas": 12,
+    "recall": 0.25
+   }
+  },
+  "M05": {
+   "total": {
+    "aciertos": 7,
+    "cajas": 23,
+    "recall": 0.30434782608695654
+   },
+   "menores_32px": {
+    "aciertos": 0,
+    "cajas": 0,
+    "recall": null
+   },
+   "desde_32px": {
+    "aciertos": 7,
+    "cajas": 23,
+    "recall": 0.30434782608695654
+   }
+  },
+  "M06": {
+   "total": {
+    "aciertos": 14,
+    "cajas": 17,
+    "recall": 0.8235294117647058
+   },
+   "menores_32px": {
+    "aciertos": 10,
+    "cajas": 11,
+    "recall": 0.9090909090909091
+   },
+   "desde_32px": {
+    "aciertos": 4,
+    "cajas": 6,
+    "recall": 0.6666666666666666
+   }
+  },
+  "M07_08": {
+   "total": {
+    "aciertos": 0,
+    "cajas": 11,
+    "recall": 0.0
+   },
+   "menores_32px": {
+    "aciertos": 0,
+    "cajas": 1,
+    "recall": 0.0
+   },
+   "desde_32px": {
+    "aciertos": 0,
+    "cajas": 10,
+    "recall": 0.0
+   }
+  }
+ },
+ "nota_proxy": "proxy, no equivale a piezas OK",
+ "advertencias": [
+  "Predicciones fuera de pliegue con solo 6 grupos: los IC 95% son amplios y poco estables.",
+  "El IC trata los grupos como independientes y no incluye la variación por reentrenar.",
+  "tau elegido sobre las mismas predicciones que se evalúan: resultado optimista.",
+  "Sin piezas OK: no se calculan especificidad, MCC ni AUC a nivel pieza.",
+  "Si la sensibilidad por pieza es 0 o 1, el bootstrap da un IC de ancho cero; no es certeza.",
+  "El modelo final (todos los grupos) no tiene validación independiente."
+ ],
+ "baseline_coco": {
+  "tipo": "ilustrativa, por vista; COCO: cualquier clase con score>=0.25 = DEFECTO",
+  "metricas": {
+   "vista.sensibilidad": {
+    "modelo": {
+     "valor": 0.825,
+     "ic95": [
+      0.7741935483870968,
+      0.8923076923076924
+     ]
+    },
+    "coco": {
+     "valor": 0.525,
+     "ic95": [
+      0.4044943820224719,
+      0.6404494382022472
+     ]
+    },
+    "diferencia": 0.29999999999999993,
+    "ic95_diferencia": [
+     0.1428571428571429,
+     0.4615740740740739
+    ]
+   },
+   "vista.falsas_alarmas_proxy": {
+    "modelo": {
+     "valor": 0.5476190476190477,
+     "ic95": [
+      0.4444444444444444,
+      0.6666666666666666
+     ]
+    },
+    "coco": {
+     "valor": 0.3333333333333333,
+     "ic95": [
+      0.058823529411764705,
+      0.5454545454545454
+     ]
+    },
+    "diferencia": 0.21428571428571436,
+    "ic95_diferencia": [
+     0.032786885245901565,
+     0.5
+    ]
+   },
+   "pieza.sensibilidad": {
+    "modelo": {
+     "valor": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    },
+    "coco": {
+     "valor": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    },
+    "diferencia": 0.0,
+    "ic95_diferencia": [
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "sobreajuste": {
+  "nota": "indicador de sobreajuste; no se usa para elegir nada",
+  "tau": 0.013203,
+  "promedio_pliegues": {
+   "Cuchilla.precision": {
+    "entrenamiento": 0.5231563301326844,
+    "fuera_de_pliegue": 0.3621676439134123,
+    "brecha": 0.1609886862192721
+   },
+   "Cuchilla.recall": {
+    "entrenamiento": 1.0,
+    "fuera_de_pliegue": 0.8875891265597148,
+    "brecha": 0.11241087344028522
+   },
+   "Cuchilla.mAP50": {
+    "entrenamiento": 0.9994216116768372,
+    "fuera_de_pliegue": 0.8138455056899198,
+    "brecha": 0.18557610598691743
+   },
+   "Cuchilla.mAP50_95": {
+    "entrenamiento": 0.8486642593856987,
+    "fuera_de_pliegue": 0.5700397664235027,
+    "brecha": 0.27862449296219594
+   },
+   "Falla.precision": {
+    "entrenamiento": 0.3969786345138928,
+    "fuera_de_pliegue": 0.22310947310947313,
+    "brecha": 0.1738691614044197
+   },
+   "Falla.recall": {
+    "entrenamiento": 0.9958847736625515,
+    "fuera_de_pliegue": 0.40264227642276423,
+    "brecha": 0.5932424972397872
+   },
+   "Falla.mAP50": {
+    "entrenamiento": 0.9742438788807234,
+    "fuera_de_pliegue": 0.26816856035105624,
+    "brecha": 0.7060753185296671
+   },
+   "Falla.mAP50_95": {
+    "entrenamiento": 0.6412198586994714,
+    "fuera_de_pliegue": 0.08435194895343252,
+    "brecha": 0.5568679097460388
+   },
+   "Mango.precision": {
+    "entrenamiento": 0.6767454767454767,
+    "fuera_de_pliegue": 0.43412591451675003,
+    "brecha": 0.24261956222872666
+   },
+   "Mango.recall": {
+    "entrenamiento": 1.0,
+    "fuera_de_pliegue": 0.7098412698412698,
+    "brecha": 0.29015873015873017
+   },
+   "Mango.mAP50": {
+    "entrenamiento": 1.0,
+    "fuera_de_pliegue": 0.664718789070695,
+    "brecha": 0.33528121092930496
+   },
+   "Mango.mAP50_95": {
+    "entrenamiento": 0.9015528850867348,
+    "fuera_de_pliegue": 0.38291911711312343,
+    "brecha": 0.5186337679736114
+   }
+  },
+  "pliegues": [
+   {
+    "n_entrenamiento": 84,
+    "n_retenidas": 38,
+    "entrenamiento": {
+     "Cuchilla.precision": 0.5671641791044776,
+     "Cuchilla.recall": 1.0,
+     "Cuchilla.mAP50": 0.9982648350305116,
+     "Cuchilla.mAP50_95": 0.8437827085162782,
+     "Falla.precision": 0.37155963302752293,
+     "Falla.recall": 1.0,
+     "Falla.mAP50": 0.9840081278548954,
+     "Falla.mAP50_95": 0.6617192549597259,
+     "Mango.precision": 0.6060606060606061,
+     "Mango.recall": 1.0,
+     "Mango.mAP50": 1.0,
+     "Mango.mAP50_95": 0.888399973576395
+    },
+    "fuera_de_pliegue": {
+     "Cuchilla.precision": 0.34782608695652173,
+     "Cuchilla.recall": 0.9411764705882353,
+     "Cuchilla.mAP50": 0.822422368260647,
+     "Cuchilla.mAP50_95": 0.5833368262922537,
+     "Falla.precision": 0.3787878787878788,
+     "Falla.recall": 0.6097560975609756,
+     "Falla.mAP50": 0.38193072218426,
+     "Falla.mAP50_95": 0.12627604478100993,
+     "Mango.precision": 0.33962264150943394,
+     "Mango.recall": 0.6666666666666666,
+     "Mango.mAP50": 0.6195664679249879,
+     "Mango.mAP50_95": 0.3873129077613643
+    }
+   },
+   {
+    "n_entrenamiento": 72,
+    "n_retenidas": 50,
+    "entrenamiento": {
+     "Cuchilla.precision": 0.5641025641025641,
+     "Cuchilla.recall": 1.0,
+     "Cuchilla.mAP50": 1.0,
+     "Cuchilla.mAP50_95": 0.8260239382334973,
+     "Falla.precision": 0.4819277108433735,
+     "Falla.recall": 0.9876543209876543,
+     "Falla.mAP50": 0.9638397283188702,
+     "Falla.mAP50_95": 0.6450749424418333,
+     "Mango.precision": 0.7428571428571429,
+     "Mango.recall": 1.0,
+     "Mango.mAP50": 1.0,
+     "Mango.mAP50_95": 0.8941326670334225
+    },
+    "fuera_de_pliegue": {
+     "Cuchilla.precision": 0.3053435114503817,
+     "Cuchilla.recall": 0.9090909090909091,
+     "Cuchilla.mAP50": 0.8398213623876127,
+     "Cuchilla.mAP50_95": 0.5566314012776779,
+     "Falla.precision": 0.04054054054054054,
+     "Falla.recall": 0.07317073170731707,
+     "Falla.mAP50": 0.014539011733294943,
+     "Falla.mAP50_95": 0.004824360492890003,
+     "Mango.precision": 0.3877551020408163,
+     "Mango.recall": 0.5428571428571428,
+     "Mango.mAP50": 0.46049380740366136,
+     "Mango.mAP50_95": 0.2421461077641439
+    }
+   },
+   {
+    "n_entrenamiento": 88,
+    "n_retenidas": 34,
+    "entrenamiento": {
+     "Cuchilla.precision": 0.43820224719101125,
+     "Cuchilla.recall": 1.0,
+     "Cuchilla.mAP50": 1.0,
+     "Cuchilla.mAP50_95": 0.8761861314073205,
+     "Falla.precision": 0.3374485596707819,
+     "Falla.recall": 1.0,
+     "Falla.mAP50": 0.9748837804684046,
+     "Falla.mAP50_95": 0.616865378696855,
+     "Mango.precision": 0.6813186813186813,
+     "Mango.recall": 1.0,
+     "Mango.mAP50": 1.0,
+     "Mango.mAP50_95": 0.9221260146503869
+    },
+    "fuera_de_pliegue": {
+     "Cuchilla.precision": 0.43333333333333335,
+     "Cuchilla.recall": 0.8125,
+     "Cuchilla.mAP50": 0.7792927864214994,
+     "Cuchilla.mAP50_95": 0.5701510717005768,
+     "Falla.precision": 0.25,
+     "Falla.recall": 0.525,
+     "Falla.mAP50": 0.4080359471356138,
+     "Falla.mAP50_95": 0.12195544158639766,
+     "Mango.precision": 0.575,
+     "Mango.recall": 0.92,
+     "Mango.mAP50": 0.914096091883436,
+     "Mango.mAP50_95": 0.5192983358138621
+    }
+   }
+  ]
+ },
+ "data_hash": "ec1d91b4718b8e41a2084da6b79008088e7e608945ba39196528b392ff05eaa3"
+}
