@@ -1,0 +1,9 @@
+n,imagen,grupo,pliegue,categoria,cajas_falla,aciertos_v02,predicciones_v02
+1,41a1b293-WhatsApp_Image_2026-11-13_at_10.13.33_AM.jpeg,M01,0,detectada,2,2,3
+2,47fb30b2-WhatsApp_Image_2026-11-13_at_10.15.26_AM_2.jpeg,M06,2,detectada,2,2,4
+3,80950961-WhatsApp_Image_2026-11-13_at_10.15.26_AM_1.jpeg,M06,2,detectada,2,2,3
+4,a83bd47a-WhatsApp_Image_2026-11-13_at_10.17.38_AM_1.jpeg,M07_08,1,no detectada,2,0,0
+5,b3287314-WhatsApp_Image_2026-11-13_at_10.17.38_AM_2.jpeg,M07_08,1,no detectada,2,0,3
+6,1564a53d-WhatsApp_Image_2026-11-13_at_10.13.42_AM_2.jpeg,M03_04,1,no detectada,1,0,0
+7,4f4ac517-WhatsApp_Image_2026-11-13_at_10.15.25_AM_3.jpeg,M06,2,sin Falla anotada,0,0,3
+8,58467b15-WhatsApp_Image_2026-11-13_at_10.13.44_AM_2.jpeg,M03_04,1,sin Falla anotada,0,0,0
