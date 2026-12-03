@@ -290,7 +290,7 @@ Cómo se verifica: (test, métrica, archivo)
 - [x] P0 higiene del repo y secretos
 - [x] P1 dataset auditado, manifiesto, Gate G1 → `001-alcance.md`
 - [ ] P2 etiquetas y guía de anotación (según Gate G1)
-- [ ] P3 splits agrupados, tests anti-fuga, `evaluate.py`, `002`/`003`
+- [x] P3 splits agrupados, tests anti-fuga, `evaluate.py`, `002`/`003` (según Adenda A)
 - [ ] P4 modelo entrenado, tarjeta de modelo, Gate G2 → `004-modelo.md`
 - [ ] P5 HPO y comparación (o `005` de omisión justificada)
 - [ ] P6 servicio integrado, tests de contrato, muestras
@@ -316,3 +316,16 @@ Cómo se verifica: (test, métrica, archivo)
 [9] Ultralytics, "YOLO11," documentación y ficha de modelo. (citada en el CP1)
 
 > Nota: las referencias [7]–[9] vienen del CP1; verificar títulos, páginas y URLs contra el PDF del CP1 antes de entregar.
+
+---
+
+## Adenda A: protocolo reducido
+
+Fecha: 2026-12-02. Decisión del equipo sobre el Gate G1: no hay más fotos; se sigue en modo b / Track A. Donde difiera, esta adenda reemplaza a D6, D7, D8 y a las fases P3-P5.
+
+1. **Grupos:** se fusionan M07+M08 y M03+M04 (ante la duda, juntar); M02 y M05 quedan como un grupo cada uno; la foto 0 de M06 se queda en M06. Las fotos grupales (índices 121 y 123-133) quedan fuera de train/val/test y se guardan en `data/interim/grupales/` solo para demo cualitativa. El manifiesto conserva `grupo` y añade `grupo_final`.
+2. **Partición:** sin test congelado (6 grupos). GroupKFold k=3 (2 grupos por pliegue, equilibrando cajas de `Falla`), predicciones fuera de pliegue para todas las imágenes no grupales, y modelo final entrenado con todos los grupos, declarado **SIN validación independiente**. La prueba anti-fuga se mantiene.
+3. **Métricas:** a nivel caja, precisión, recall, mAP@0.5 y mAP@[0.5:0.95] por clase, con IoU ≥ 0.5 (mAP@[0.5:0.95] recorre umbrales de 0.5 a 0.95). A nivel pieza, solo sensibilidad (se detecta al menos 1 `Falla` por machete). **Limitación:** no se calculan especificidad, MCC ni AUC por pieza porque no hay piezas OK. Proxy: tasa de falsas alarmas por vista en imágenes no grupales sin cajas de `Falla`, rotulada "proxy, no equivale a piezas OK".
+4. **Incertidumbre:** IC 95 % por bootstrap por grupo; serán amplios. McNemar y DeLong no aplican; baseline COCO vs YOLO11n se compara de forma descriptiva más bootstrap.
+5. **Umbral τ:** sobre predicciones fuera de pliegue, máximo F2 a nivel caja (más peso al recall). Es optimista porque no hay test independiente.
+6. **Clases:** se entrenan las 3 (`classes.txt`: 0 `Cuchilla`, 1 `Falla`, 2 `Mango`); solo `Falla` cuenta como defecto (D5). El servicio debe usar `DEFECT_CLASSES=Falla`, con mayúscula, o comparar sin distinguir mayúsculas.
