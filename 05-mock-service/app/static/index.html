@@ -303,6 +303,8 @@ const header=a=>({Authorization:'Basic '+btoa(a.u+':'+a.p)});
 const cred=()=>auth?header(auth):{};
 
 /* ---------- Llamadas ---------- */
+// Evita que el aviso del plan gratis de ngrok llegue como HTML en lugar de la respuesta.
+const NGROK={'ngrok-skip-browser-warning':'1'};
 const NOCONN='No se pudo conectar con el servicio';
 async function errorText(r){
   const base={401:'Usuario o contraseña incorrectos',413:'Imagen mayor a 10 MB',400:'El archivo no es una imagen válida',503:'Modelo no cargado',404:'El servicio no reconoce esta inspección'}[r.status];
@@ -312,7 +314,7 @@ async function errorText(r){
 }
 async function api(url,opts={}){
   const used=auth;
-  let r;try{r=await fetch(url,{...opts,credentials:'omit',headers:{...opts.headers,...cred()}})}catch(e){throw new Error(NOCONN)}
+  let r;try{r=await fetch(url,{...opts,credentials:'omit',headers:{...NGROK,...opts.headers,...cred()}})}catch(e){throw new Error(NOCONN)}
   if(r.status===401&&auth&&used===auth){setAuth(null);showLogin('Tu sesión terminó o las credenciales cambiaron. Inicia sesión de nuevo.')}
   if(!r.ok)throw new Error(await errorText(r));
   return r;
@@ -358,7 +360,7 @@ $('loginForm').onsubmit=async e=>{
   let headers;try{headers=header(a)}catch(err){return wrong()}
   $('loginBtn').disabled=true;$('loginBtn').textContent='Entrando…';loginError();
   try{
-    const r=await fetch('/info',{headers,credentials:'omit'});
+    const r=await fetch('/info',{headers:{...NGROK,...headers},credentials:'omit'});
     if(r.status===401)return wrong();
     if(!r.ok)return loginError(await errorText(r));
     const data=await r.json();
@@ -372,7 +374,7 @@ $('loginForm').onsubmit=async e=>{
 
 /* ---------- Estado del servicio ---------- */
 async function checkHealth(){
-  let up=false;try{up=(await fetch('/health',{cache:'no-store'})).ok}catch(e){}
+  let up=false;try{up=(await fetch('/health',{cache:'no-store',headers:NGROK})).ok}catch(e){}
   const text=up?'Servicio activo':'Servicio sin respuesta';
   $('health').className='chip '+(up?'up':'down');
   if($('health').lastChild.textContent!==text)$('health').lastChild.textContent=text;
