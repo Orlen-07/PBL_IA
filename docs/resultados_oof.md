@@ -88,3 +88,21 @@ Mismos pliegues; τ propio = 0.0132. No reemplaza a v0.1: la base se fijó antes
 | freeze0/fold1 | 129 |
 | freeze0/fold2 | 122 |
 | Total base / variante | 359 / 406 |
+
+## v0.2: recall de `Falla` por grupo en las dos particiones
+Aciertos/cajas, cada corrida en su propio τ (F2). Original: `005-hpo.md`.
+
+| Partición | τ | M01 | M02 | M03_04 | M05 | M06 | M07_08 | Total |
+|---|---|---|---|---|---|---|---|---|
+| Original | 0.0132 | 18/23 | 7/18 | 3/30 | 7/23 | 14/17 | 0/11 | 0.402 |
+| Alternativa | 0.0143 | 9/23 | 6/18 | 9/30 | 4/23 | 14/17 | 2/11 | 0.361 |
+
+Frente a la original, M01 baja a la mitad y M03_04 sube de 3 a 9: el resultado por grupo depende mucho de con qué grupos se entrena; solo M06 se mantiene.
+
+## Proxy de falsas alarmas restringido (14 vistas no grupales con caja `Mango` y sin `Falla`)
+| Modelo | Vistas con alarma | Proxy (IC 95 % bootstrap por grupo) |
+|---|---|---|
+| v0.2 (τ = 0.0132) | 10/14 | 0.714 [0.467, 1.000] |
+| v0.1 (τ = 0.0115) | 11/14 | 0.786 [0.571, 1.000] |
+
+Por grupo (v0.2): M01 4/4, M02 0/1, M03_04 3/6, M06 2/2, M07_08 1/1; M05 no tiene vistas de este tipo. Es más alto que el proxy sobre las 42 vistas sin `Falla` (0.548 en v0.2). Sigue **sin equivaler a piezas OK**, y 14 vistas son muy pocas.

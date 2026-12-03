@@ -1,0 +1,12 @@
+{
+ "metodo": "platt",
+ "entrada": "score maximo de Falla por vista",
+ "formula": "p = 1 / (1 + exp(-(a * score + b)))",
+ "a": 5.77540698837105,
+ "b": 0.04669983579752007,
+ "n_vistas": 122,
+ "n_con_falla": 80,
+ "brier": 0.19651090584283193,
+ "brier_proporcion_constante": 0.22574576726686377,
+ "data_hash": "ec1d91b4718b8e41a2084da6b79008088e7e608945ba39196528b392ff05eaa3"
+}

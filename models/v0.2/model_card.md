@@ -28,3 +28,13 @@
 - 39 % de las cajas `Falla` miden menos de 32 px a 640.
 - La definición de `Falla` está sin confirmar (`docs/guia_anotacion.md`).
 - Ultralytics se distribuye bajo AGPL-3.0: revisar la licencia antes de un uso comercial.
+
+## Confianza calibrada (`calibration.json`)
+`confidence` del servicio: p si DEFECTO, 1−p si OK; p = Platt sobre el score máximo de `Falla` de la vista. Ajuste con las predicciones fuera de pliegue de las 122 vistas (80 con `Falla`); regenerar con `tools/calibrate.py`. El score de cada caja queda crudo.
+
+- Depende de la proporción de vistas con `Falla` del demo (80 de 122). En producción la proporción será otra y p quedará sesgada.
+- Es aproximada: se ajustó con los modelos de pliegue y el modelo final no es idéntico a ninguno.
+- **No es la probabilidad real de que la pieza sea buena o mala.** Se refiere a una vista y a la anotación de este demo.
+- p nunca baja de 0.51 (score 0). Por eso un **OK siempre sale con `confidence` menor de 0.49**, y un DEFECTO cerca de τ, con 0.53.
+- Mejora poco sobre no mirar la imagen: Brier 0.197 frente a 0.226 de la proporción constante, medido sobre los mismos datos del ajuste.
+
