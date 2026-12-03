@@ -146,7 +146,8 @@ def predict(response: Response, file: UploadFile = File(...)):
     sha = hashlib.sha256(raw).hexdigest()
     append_log("predictions.jsonl", {"request_id": rid, "ts": datetime.now(timezone.utc).isoformat(),
                                      "image_sha256": sha, "verdict": verdict, "top_score": round(top, 4),
-                                     "needs_review": review, "inference_ms": ms, **meta})
+                                     "needs_review": review, "inference_ms": ms,
+                                     "n_detections": len(dets), **meta})
     if SAVE_IMAGES:
         try:
             (LOG_DIR / "images").mkdir(parents=True, exist_ok=True)
@@ -183,6 +184,17 @@ def stats(last: int = 200):
             "mean_top_score": round(sum(p["top_score"] for p in preds) / n, 4) if n else None,
             "feedback_n": len(fb),
             "feedback_disagreements": sum(verdicts.get(k) != v for k, v in fb.items())}
+
+
+@app.get("/history", dependencies=[Depends(auth)])
+def history(limit: int = 20000):
+    """Bitácora de inspecciones con la última respuesta de QA, para el historial y las gráficas."""
+    preds = read_log("predictions.jsonl")
+    fb = {f["request_id"]: f["true_verdict"] for f in read_log("feedback.jsonl")}
+    keys = ("request_id", "ts", "verdict", "top_score", "needs_review", "inference_ms", "n_detections")
+    last = preds[-max(1, min(limit, 100000)):]
+    return {"total": len(preds),
+            "items": [{**{k: p.get(k) for k in keys}, "qa": fb.get(p["request_id"])} for p in last]}
 
 
 @app.get("/", include_in_schema=False)
