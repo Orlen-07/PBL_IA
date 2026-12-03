@@ -1,0 +1,11 @@
+{
+  "verdict": "OK",
+  "confidence": 1.0,
+  "mode": "b",
+  "detections": [],
+  "image_size": [
+    1200,
+    1600
+  ],
+  "inference_ms": 200.1
+}
