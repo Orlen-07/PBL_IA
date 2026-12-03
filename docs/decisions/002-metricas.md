@@ -31,6 +31,6 @@ Riesgos y límites:
 - Se juntan scores de 3 modelos distintos; no están calibrados entre sí.
 - τ se aplicará al modelo final, cuyos scores pueden diferir de los de los modelos por pliegue.
 
-Pendiente (P4): el modelo COCO no tiene la clase `Falla`; falta definir cómo se mapean sus salidas (opción: imitar el servicio actual, donde cualquier clase cuenta como defecto).
+Baseline COCO (decidido en P4): `yolov8n.pt` original, cualquier clase con score ≥ 0.25 = DEFECTO (imita el servicio actual), comparado por vista; solo ilustrativo. Se añade recall de `Falla` por tamaño de caja (< 32 px a imgsz 640 y el resto) y la brecha entrenamiento contra fuera de pliegue como diagnóstico, sin usarla para elegir.
 
 Cómo se verifica: `tools/evaluate.py`; `tests/test_evaluate.py` (predicciones sintéticas).

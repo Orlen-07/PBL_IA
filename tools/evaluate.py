@@ -2,6 +2,12 @@
 
 Uso:
   python tools/evaluate.py predicciones.json [--baseline otra.json] [--tau 0.3] [--out metrics.json]
+                          [--coco-baseline coco.json]
+
+--coco-baseline: detecciones del modelo COCO con score>=0.25; cualquier clase = DEFECTO
+(imita el servicio actual). Se compara solo por vista.
+--train-predictions: un JSON por pliegue con las predicciones sobre sus imágenes de
+entrenamiento; mide la brecha entrenamiento vs fuera de pliegue (diagnóstico de sobreajuste).
 
 Formato de predicciones (fuera de pliegue), una entrada por imagen no grupal, aunque esté vacía:
   {"<nombre.jpeg>": [{"label": "Falla", "score": 0.8, "bbox": [x, y, w, h]}, ...], ...}
@@ -24,6 +30,7 @@ CLASSES = ("Cuchilla", "Falla", "Mango")  # orden de ids en classes.txt
 DEFECT = "Falla"
 IOUS = np.linspace(0.5, 0.95, 10)
 RECALL_POINTS = np.linspace(0, 1, 101)
+SMALL_PX, SMALL_IMGSZ = 32, 640  # caja pequeña: sqrt(área) < 32 px a imgsz 640
 PROXY_NOTE = "proxy, no equivale a piezas OK"
 WARNINGS = [
     "Predicciones fuera de pliegue con solo 6 grupos: los IC 95% son amplios y poco estables.",
@@ -52,7 +59,8 @@ def load_ground_truth(manifest=None):
                 cx, cy, bw, bh = float(cx) * w, float(cy) * h, float(bw) * w, float(bh) * h
                 boxes.append((CLASSES[int(c)],
                               (cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2)))
-        truth[image.name] = {"group": r["grupo_final"], "boxes": boxes}
+        truth[image.name] = {"group": r["grupo_final"], "boxes": boxes,
+                             "scale": SMALL_IMGSZ / max(w, h)}
     return truth, data_hash(rows)
 
 
@@ -83,6 +91,23 @@ def match_image(preds, gts):
     return scores, tp
 
 
+def matched_scores(preds, gts):
+    """Por cada caja real, score de la predicción que la cubre (IoU 0.5), o -inf.
+
+    El emparejamiento es voraz por score, así que filtrar luego por tau da el mismo resultado.
+    """
+    found = np.full(len(gts), -np.inf)
+    if preds and gts:
+        preds = sorted(preds, key=lambda p: -p[0])
+        ious = iou_matrix([p[1] for p in preds], gts)
+        for i, p in enumerate(preds):
+            free = np.where(np.isneginf(found), ious[i], -1.0)
+            j = int(free.argmax())
+            if free[j] >= IOUS[0] - 1e-9:
+                found[j] = p[0]
+    return found
+
+
 def prepare(truth, predictions):
     """Empareja una sola vez por imagen; el bootstrap solo remuestrea estos resultados."""
     missing, extra = set(truth) - set(predictions), set(predictions) - set(truth)
@@ -103,6 +128,10 @@ def prepare(truth, predictions):
                     preds.append((float(p["score"]), (x, y, x + w, y + h)))
             scores, tp = match_image(preds, gts)
             item["classes"][cls] = (scores, tp, len(gts))
+            if cls == DEFECT:
+                side = np.array([np.sqrt((b[2] - b[0]) * (b[3] - b[1])) for b in gts], float)
+                item["gt_small"] = side * truth[name].get("scale", 1.0) < SMALL_PX
+                item["gt_score"] = matched_scores(preds, gts)
         data.append(item)
     return data
 
@@ -160,6 +189,12 @@ def metrics(data, tau):
         out[f"{cls}.mAP50"] = ap[0]
         out[f"{cls}.mAP50_95"] = ap.mean()
 
+    small = np.concatenate([d["gt_small"] for d in data])
+    found = np.concatenate([d["gt_score"] for d in data]) >= tau
+    for name, mask in (("Falla.recall_cajas_menores_32px", small),
+                       ("Falla.recall_cajas_desde_32px", ~small)):
+        out[name] = float(found[mask].mean()) if mask.any() else np.nan
+
     detected, detected_tp = {}, {}
     alarms, views = 0, 0
     for d in data:
@@ -189,6 +224,9 @@ def metrics(data, tau):
         hits = np.array([found[g] for g in detected], float)
         out[name] = float((hits * weight).sum() / weight.sum()) if len(hits) else np.nan
     out["vista.falsas_alarmas_proxy"] = alarms / views if views else np.nan
+    flagged = [bool((d["classes"][DEFECT][0] >= tau).any())
+               for d in data if d["classes"][DEFECT][2]]
+    out["vista.sensibilidad"] = float(np.mean(flagged)) if flagged else np.nan
     return out
 
 
@@ -213,6 +251,78 @@ def interval(values):
 
 def clean(value):
     return None if np.isnan(value) else float(value)
+
+
+def view_flags(truth, predictions, tau, any_class):
+    """Por imagen: ¿el modelo dice DEFECTO? y ¿hay caja Falla real?"""
+    return [{"group": truth[n]["group"],
+             "gt": any(c == DEFECT for c, _ in truth[n]["boxes"]),
+             "flag": any(p["score"] >= tau and (any_class or p["label"] == DEFECT)
+                         for p in predictions[n])}
+            for n in sorted(truth)]
+
+
+def view_metrics(data):
+    pos = [d["flag"] for d in data if d["gt"]]
+    neg = [d["flag"] for d in data if not d["gt"]]
+    pieces = {}
+    for d in data:
+        if d["gt"]:
+            key = (d["group"], d.get("copy", 0))
+            pieces[key] = pieces.get(key, False) or d["flag"]
+    mean = lambda v: float(np.mean(v)) if len(v) else np.nan
+    return {"vista.sensibilidad": mean(pos), "vista.falsas_alarmas_proxy": mean(neg),
+            "pieza.sensibilidad": mean(list(pieces.values()))}
+
+
+def compare_views(truth, predictions, coco, tau, n_boot=2000, seed=0):
+    """Modelo (solo Falla, tau) contra COCO (cualquier clase, 0.25), con bootstrap pareado."""
+    if set(coco) != set(truth):
+        raise ValueError("el baseline COCO debe cubrir exactamente las imágenes evaluadas")
+    sides = {"modelo": view_flags(truth, predictions, tau, False),
+             "coco": view_flags(truth, coco, 0.25, True)}
+    point = {k: view_metrics(v) for k, v in sides.items()}
+    boot = {k: [view_metrics(s) for s in resamples(v, n_boot, seed)] for k, v in sides.items()}
+    out = {"tipo": "ilustrativa, por vista; COCO: cualquier clase con score>=0.25 = DEFECTO",
+           "metricas": {}}
+    for key in point["coco"]:
+        out["metricas"][key] = {
+            **{side: {"valor": clean(point[side][key]),
+                      "ic95": interval([b[key] for b in boot[side]])} for side in sides},
+            "diferencia": clean(point["modelo"][key] - point["coco"][key]),
+            "ic95_diferencia": interval(
+                [a[key] - b[key] for a, b in zip(boot["modelo"], boot["coco"])])}
+    return out
+
+
+def train_gap(truth, oof, train_predictions, tau):
+    """Métricas por caja de cada pliegue en entrenamiento y fuera de pliegue, mismo tau.
+
+    El pliegue retenido son las imágenes ausentes de sus predicciones de entrenamiento.
+    Es solo un indicador de sobreajuste: no interviene en tau ni en ninguna elección.
+    """
+    keys = [f"{c}.{m}" for c in CLASSES for m in ("precision", "recall", "mAP50", "mAP50_95")]
+    folds = []
+    for preds in train_predictions:
+        seen = {n: truth[n] for n in preds}
+        held_out = {n: truth[n] for n in truth if n not in preds}
+        sides = {"entrenamiento": metrics(prepare(seen, preds), tau),
+                 "fuera_de_pliegue": metrics(
+                     prepare(held_out, {n: oof[n] for n in held_out}), tau)}
+        folds.append({"n_entrenamiento": len(seen), "n_retenidas": len(held_out),
+                      **{s: {k: clean(m[k]) for k in keys} for s, m in sides.items()}})
+
+    def average(side, key):
+        values = [f[side][key] for f in folds if f[side][key] is not None]
+        return float(np.mean(values)) if values else None
+
+    mean = {}
+    for key in keys:
+        a, b = average("entrenamiento", key), average("fuera_de_pliegue", key)
+        mean[key] = {"entrenamiento": a, "fuera_de_pliegue": b,
+                     "brecha": None if a is None or b is None else a - b}
+    return {"nota": "indicador de sobreajuste; no se usa para elegir nada",
+            "tau": tau, "promedio_pliegues": mean, "pliegues": folds}
 
 
 def evaluate(truth, predictions, baseline=None, tau=None, n_boot=2000, seed=0):
@@ -260,6 +370,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("predictions", type=Path)
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--coco-baseline", type=Path)
+    parser.add_argument("--train-predictions", type=Path, nargs="+")
     parser.add_argument("--tau", type=float)
     parser.add_argument("--bootstrap", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=0)
@@ -270,6 +382,14 @@ def main():
     result = evaluate(truth, load(args.predictions),
                       load(args.baseline) if args.baseline else None,
                       args.tau, args.bootstrap, args.seed)
+    if args.coco_baseline:
+        result["baseline_coco"] = compare_views(truth, load(args.predictions),
+                                                load(args.coco_baseline), result["tau"],
+                                                args.bootstrap, args.seed)
+    if args.train_predictions:
+        result["sobreajuste"] = train_gap(truth, load(args.predictions),
+                                          [load(p) for p in args.train_predictions],
+                                          result["tau"])
     result["data_hash"] = manifest_hash
     text = json.dumps(result, indent=1, ensure_ascii=False)
     if args.out:

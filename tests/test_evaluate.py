@@ -103,3 +103,37 @@ def test_missing_or_unknown_predictions_fail():
     bad = {n: [pred(0.5, label="falla")] for n in truth}
     with pytest.raises(ValueError):
         ev.evaluate(truth, bad, n_boot=5)
+
+
+def test_recall_by_box_size():
+    big, small = (100, 100, 200, 200), (10, 10, 30, 30)
+    truth = {"a": {"group": "G0", "boxes": [("Falla", big), ("Falla", small)]}}
+    preds = {"a": [pred(0.9, 100, 100, 100, 100)]}
+    r = ev.evaluate(truth, preds, tau=0.5, n_boot=5)
+    assert value(r, "Falla.recall_cajas_desde_32px") == 1
+    assert value(r, "Falla.recall_cajas_menores_32px") == 0
+    # la escala a imgsz 640 cambia la categoría
+    truth["a"]["scale"] = 0.25
+    r = ev.evaluate(truth, preds, tau=0.5, n_boot=5)
+    assert value(r, "Falla.recall_cajas_desde_32px") is None
+    assert value(r, "Falla.recall_cajas_menores_32px") == 0.5
+
+
+def test_coco_baseline_counts_any_class():
+    truth = synthetic()
+    coco = {n: [pred(0.3, label="knife")] for n in truth}
+    r = ev.compare_views(truth, perfect(truth), coco, tau=0.5, n_boot=20)
+    m = r["metricas"]
+    assert m["vista.falsas_alarmas_proxy"]["coco"]["valor"] == 1
+    assert m["vista.falsas_alarmas_proxy"]["modelo"]["valor"] == 0
+    assert m["vista.sensibilidad"]["diferencia"] == 0
+
+
+def test_train_gap():
+    truth = synthetic()
+    held_out = ("0a", "0b")
+    train_preds = {n: v for n, v in perfect(truth).items() if n not in held_out}
+    r = ev.train_gap(truth, {n: [] for n in truth}, [train_preds], tau=0.5)
+    gap = r["promedio_pliegues"]["Falla.recall"]
+    assert gap == {"entrenamiento": 1.0, "fuera_de_pliegue": 0.0, "brecha": 1.0}
+    assert r["pliegues"][0]["n_retenidas"] == 2
