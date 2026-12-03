@@ -1,5 +1,5 @@
 # 004 — Modelo v0.1
-Fecha: 2026-12-02 · Fase: P4 · Estado: aceptada la configuración; **Gate G2 pendiente de decisión del equipo**
+Fecha: 2026-12-02 · Fase: P4 · Estado: aceptada la configuración; Gate G2: el equipo pidió un HPO acotado antes de entregar (`005-hpo.md`; v0.2 sustituye a v0.1, que queda como referencia)
 
 Decisión: v0.1 = `yolo11n.pt` afinado con los 6 grupos, épocas fijas y último checkpoint; **sin validación independiente**.
 

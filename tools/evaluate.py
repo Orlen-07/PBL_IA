@@ -253,6 +253,20 @@ def clean(value):
     return None if np.isnan(value) else float(value)
 
 
+def recall_by_group(data, tau):
+    """Recall de cajas Falla (IoU 0.5) por grupo, total y por tamaño de caja."""
+    out = {}
+    for group in sorted({d["group"] for d in data}):
+        sub = [d for d in data if d["group"] == group]
+        small = np.concatenate([d["gt_small"] for d in sub])
+        found = np.concatenate([d["gt_score"] for d in sub]) >= tau
+        out[group] = {name: {"aciertos": int(found[mask].sum()), "cajas": int(mask.sum()),
+                             "recall": float(found[mask].mean()) if mask.any() else None}
+                      for name, mask in (("total", np.ones(len(found), bool)),
+                                         ("menores_32px", small), ("desde_32px", ~small))}
+    return out
+
+
 def view_flags(truth, predictions, tau, any_class):
     """Por imagen: ¿el modelo dice DEFECTO? y ¿hay caja Falla real?"""
     return [{"group": truth[n]["group"],
@@ -341,6 +355,7 @@ def evaluate(truth, predictions, baseline=None, tau=None, n_boot=2000, seed=0):
         "metricas": {k: {"valor": clean(v), "ic95": interval([b[k] for b in boot])}
                      for k, v in point.items()},
         "conteos_cajas": {},
+        "recall_falla_por_grupo": recall_by_group(data, tau),
         "nota_proxy": PROXY_NOTE,
         "advertencias": WARNINGS,
     }

@@ -292,7 +292,7 @@ Cómo se verifica: (test, métrica, archivo)
 - [ ] P2 etiquetas y guía de anotación (según Gate G1)
 - [x] P3 splits agrupados, tests anti-fuga, `evaluate.py`, `002`/`003` (según Adenda A)
 - [x] P4 modelo entrenado, tarjeta de modelo, Gate G2 → `004-modelo.md`
-- [ ] P5 HPO y comparación (o `005` de omisión justificada)
+- [x] P5 HPO y comparación (o `005` de omisión justificada)
 - [ ] P6 servicio integrado, tests de contrato, muestras
 - [ ] P7 Docker + túnel + `live_test` 4/4 (Gate G3)
 - [ ] P8 CI en verde

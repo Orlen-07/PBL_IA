@@ -137,3 +137,12 @@ def test_train_gap():
     gap = r["promedio_pliegues"]["Falla.recall"]
     assert gap == {"entrenamiento": 1.0, "fuera_de_pliegue": 0.0, "brecha": 1.0}
     assert r["pliegues"][0]["n_retenidas"] == 2
+
+
+def test_recall_by_group():
+    truth = synthetic()
+    preds = {n: [] for n in truth}
+    preds["0a"] = [pred(0.9)]
+    r = ev.evaluate(truth, preds, tau=0.5, n_boot=5)["recall_falla_por_grupo"]
+    assert r["G0"]["total"] == {"aciertos": 1, "cajas": 1, "recall": 1.0}
+    assert r["G1"]["total"]["recall"] == 0
