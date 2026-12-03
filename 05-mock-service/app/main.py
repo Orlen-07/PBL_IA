@@ -1,4 +1,4 @@
-"""Servicio de inferencia PC10 (Entrega 2): /health, /info, /predict + página de demo en /."""
+"""Servicio de inferencia PC10 (Entrega 2): /health, /info, /predict + página de demo en / (con auth)."""
 import base64
 import io
 import os
@@ -26,7 +26,8 @@ IMGSZ = int(os.getenv("IMGSZ", "640"))
 THRESHOLD = float(os.getenv("DEFECT_THRESHOLD", "0.25"))
 MAX_BYTES = 10 * 1024 * 1024
 
-app = FastAPI(title="IMACASA PC10 - inferencia")
+app = FastAPI(title="IMACASA PC10 - inferencia",
+              docs_url=None, redoc_url=None, openapi_url=None)
 _detector = None
 
 
@@ -90,6 +91,6 @@ def predict(file: UploadFile = File(...)):
     return out
 
 
-@app.get("/", include_in_schema=False)
+@app.get("/", include_in_schema=False, dependencies=[Depends(auth)])
 def demo():
     return FileResponse(Path(__file__).parent / "static" / "index.html")

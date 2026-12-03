@@ -1,16 +1,21 @@
 [project]
 name = "pc10-mock-service"
 version = "0.1.0"
-requires-python = ">=3.13"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.162.2",
     "uvicorn[standard]>=0.54.0",
+    "python-multipart",
+    "pillow",
+    "numpy",
+    "ultralytics==8.4.225",
 ]
 
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
     "pytest>=9.2.0",
+    "ruff",
 ]
 
 [tool.pytest.ini_options]

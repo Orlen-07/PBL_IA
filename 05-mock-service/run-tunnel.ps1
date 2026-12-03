@@ -66,7 +66,7 @@ if (-not $SkipTokenPrompt -and -not (Test-NgrokAuthtokenConfigured -ToolMode $ng
     Write-Host "  2. Pegalo abajo y presiona ENTER (se guarda una sola vez)."
     Write-Host "  3. O escribe 'backup' para usar cloudflared (sin cuenta)."
     Write-Host "  4. O presiona ENTER vacio para intentar iniciar ngrok de todos modos."
-    $inputVal = (Read-Host "Authtoken / opcion").Trim()
+    $inputVal = Read-SecretInput "Authtoken / opcion"
     if ($inputVal -eq "backup") {
         Invoke-CloudflaredTunnel -TargetPort $Port -OutLog $LogFile
     } elseif ($inputVal) {

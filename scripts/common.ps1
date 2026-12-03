@@ -89,34 +89,48 @@ function New-RandomHexToken {
     return ([System.BitConverter]::ToString($buf) -replace "-", "").ToLowerInvariant()
 }
 
+function Ensure-EnvSecrets {
+    # Fills missing or placeholder secrets in an .env file. Never prints values.
+    param(
+        [Parameter(Mandatory = $true)][string]$EnvFile,
+        [Parameter(Mandatory = $true)][string[]]$Keys
+    )
+    $lines = @()
+    if (Test-Path $EnvFile) { $lines = @(Get-Content -Path $EnvFile -Encoding UTF8) }
+    $generated = $false
+    foreach ($key in $Keys) {
+        $current = Read-EnvValue -EnvFile $EnvFile -Key $key
+        if ($current -and $current -ne "change-me") { continue }
+        $line = "$key=$(New-RandomHexToken -Bytes 32)"
+        $pattern = "^\s*$key\s*="
+        if (@($lines | Where-Object { $_ -match $pattern }).Count -gt 0) {
+            $lines = @($lines | ForEach-Object { if ($_ -match $pattern) { $line } else { $_ } })
+        } else {
+            $lines += $line
+        }
+        $generated = $true
+    }
+    if ($generated) {
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($EnvFile, (($lines -join "`n") + "`n"), $utf8NoBom)
+    }
+    return $generated
+}
+
 function Ensure-MockEnv {
     param([Parameter(Mandatory = $true)][string]$MockDir)
     $envPath = Join-Path $MockDir ".env"
+    $example = Join-Path $MockDir ".env.example"
+    if (-not (Test-Path $envPath) -and (Test-Path $example)) { Copy-Item $example $envPath }
+    $generated = Ensure-EnvSecrets -EnvFile $envPath -Keys @("INFO_TOKEN", "API_PASS")
     $token = Read-EnvValue -EnvFile $envPath -Key "INFO_TOKEN"
-    if ($token -and $token -ne "change-me") {
-        return @{ Path = $envPath; Token = $token; Generated = $false }
-    }
+    return @{ Path = $envPath; Token = $token; Generated = $generated }
+}
 
-    $newToken = New-RandomHexToken -Bytes 32
-    $lines = @()
-    $replaced = $false
-    if (Test-Path $envPath) {
-        foreach ($rawLine in (Get-Content -Path $envPath -Encoding UTF8)) {
-            if ($rawLine -match "^\s*INFO_TOKEN\s*=") {
-                $lines += "INFO_TOKEN=$newToken"
-                $replaced = $true
-            } else {
-                $lines += $rawLine
-            }
-        }
-    }
-    if (-not $replaced) {
-        $lines += "INFO_TOKEN=$newToken"
-    }
-    $content = ($lines -join "`n") + "`n"
-    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($envPath, $content, $utf8NoBom)
-    return @{ Path = $envPath; Token = $newToken; Generated = $true }
+function Read-SecretInput {
+    param([Parameter(Mandatory = $true)][string]$Prompt)
+    $secure = Read-Host $Prompt -AsSecureString
+    return (New-Object System.Net.NetworkCredential("", $secure)).Password.Trim()
 }
 
 function Test-TcpPort {

@@ -56,7 +56,7 @@ try {
   assert(true, "wrong password shows error and stays on /login");
   await shot("02-login-error.png");
 
-  await ev("document.getElementById('p').select()"); await send("Input.insertText", { text: "Planta-Admin-2026" });
+  await ev("document.getElementById('p').select()"); await send("Input.insertText", { text: process.env.DEMO_ADMIN_PASSWORD ?? "" });
   await click("document.querySelector('button[type=submit]')");
   await waitFor("document.body.innerText.toLowerCase().includes('tablero general')");
   await waitFor("document.querySelectorAll('ul.divide-y li').length >= 2", 15000);

@@ -3,4 +3,4 @@ uvicorn[standard]
 python-multipart
 pillow
 numpy
-ultralytics
+ultralytics==8.4.225

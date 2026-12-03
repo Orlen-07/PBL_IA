@@ -135,11 +135,19 @@ if ($OpenBrowser) {
 
 Write-Host ""
 Write-Host "==> Iniciando aplicacion UI en http://127.0.0.1:$Port" -ForegroundColor Cyan
-Write-Host "    Usuarios demo: yo / yo  |  admin / Planta-Admin-2026  |  operador / Planta-Operador-2026" -ForegroundColor Gray
+Write-Host "    Usuarios demo: admin, operador, yo (claves en 01-ui\backend\.env)" -ForegroundColor Gray
 Write-Host "    Presiona Ctrl+C para detener la aplicacion." -ForegroundColor Gray
 Write-Host ""
 
 Set-Location $BackendDir
+
+# Secrets: generated once into backend\.env (git-ignored) and exported to the process
+$UiEnv = Join-Path $BackendDir ".env"
+$UiKeys = @("JWT_SECRET", "DEMO_ADMIN_PASSWORD", "DEMO_OPERATOR_PASSWORD", "DEMO_QUICK_PASSWORD")
+$null = Ensure-EnvSecrets -EnvFile $UiEnv -Keys $UiKeys
+foreach ($k in $UiKeys) {
+    [Environment]::SetEnvironmentVariable($k, (Read-EnvValue -EnvFile $UiEnv -Key $k), "Process")
+}
 $ErrorActionPreference = "Continue"
 if (Test-Path $VenvPython) {
     & $VenvPython -m uvicorn app.main:app --host 127.0.0.1 --port $Port

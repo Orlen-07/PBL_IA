@@ -1,0 +1,12 @@
+.git
+.env
+**/.env
+data/
+runs/
+mlruns/
+logs/
+*.zip
+**/__pycache__
+**/.venv
+**/.pytest_cache
+**/node_modules

@@ -42,5 +42,5 @@ The tunnel and the container must be running during class. Put the URL and test 
 
 - `evidence/curl-public-tunnel.txt`: raw output of the three professor commands.
 - `evidence/curl-health-200.png`, `curl-info-401.png`, `curl-info-200.png`: screenshots for the PDF.
-- The Dockerfile (`Dockerfile`): `python:3.13-slim`, `uv sync --frozen --no-dev`, non-root user, `HEALTHCHECK` on `/health`.
+- The Dockerfile (`Dockerfile`): `python:3.12-slim`, `pip install -r requirements.txt`, non-root user, `HEALTHCHECK` on `/health`.
 - That run used a throwaway token and a random `trycloudflare.com` URL: **repeat it with the final URL/token before the PDF is exported** (the URL in the txt is already dead).

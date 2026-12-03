@@ -101,7 +101,7 @@ if (-not $publicUrl) {
         Write-Host "  2. Pegalo abajo y presiona ENTER (solo se hace una vez)."
         Write-Host "  3. Escribe 'backup' para usar cloudflared (URL aleatoria sin cuenta)."
         Write-Host "  4. O presiona ENTER vacio para intentar abrir ngrok de todos modos."
-        $ans = (Read-Host "Authtoken / opcion").Trim()
+        $ans = Read-SecretInput "Authtoken / opcion"
         if ($ans -eq "backup") {
             $tunnelMode = "backup"
         } elseif ($ans) {
@@ -175,15 +175,14 @@ if ($publicUrl) {
 }
 
 function Show-Summary {
-    param([string]$PubUrl, [string]$MockToken, [string]$UiUrl, [int]$MPort)
+    param([string]$PubUrl, [string]$UiUrl, [int]$MPort)
     $effectiveUrl = if ($PubUrl) { $PubUrl } else { "https://$Domain" }
     Write-Host ""
     Write-Host "============================================================" -ForegroundColor Green
     Write-Host "  TODO LISTO PARA PROBAR" -ForegroundColor Green
     Write-Host "============================================================" -ForegroundColor Green
     Write-Host "  Aplicacion UI : $UiUrl"
-    Write-Host "    Login rapido: usuario 'yo'  / clave 'yo'  (admin)"
-    Write-Host "    Otros       : admin / Planta-Admin-2026  |  operador / Planta-Operador-2026"
+    Write-Host "    Usuarios    : admin, operador, yo (claves en 01-ui\backend\.env)"
     Write-Host ""
     Write-Host "  Mock Docker   : http://127.0.0.1:$MPort"
     if ($PubUrl) {
@@ -191,16 +190,16 @@ function Show-Summary {
     } else {
         Write-Host "  Tunel publico : (ver ventana del tunel; esperado $effectiveUrl)" -ForegroundColor Yellow
     }
-    Write-Host "  INFO_TOKEN    : $MockToken"
+    Write-Host "  Secretos      : ******** (ver 05-mock-service\.env)"
     Write-Host ""
     Write-Host "  Comandos curl para probar el tunel:" -ForegroundColor Cyan
     Write-Host "    curl.exe -i $effectiveUrl/health"
     Write-Host "    curl.exe -i $effectiveUrl/info"
-    Write-Host "    curl.exe -i -H `"Authorization: Bearer $MockToken`" $effectiveUrl/info"
+    Write-Host "    (con credenciales: usar INFO_TOKEN o API_PASS del .env, sin proyectarlos)"
     Write-Host "============================================================" -ForegroundColor Green
 }
 
-Show-Summary -PubUrl $publicUrl -MockToken $token -UiUrl $uiLocalUrl -MPort $MockPort
+Show-Summary -PubUrl $publicUrl -UiUrl $uiLocalUrl -MPort $MockPort
 
 while ($true) {
     Write-Host ""

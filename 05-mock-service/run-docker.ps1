@@ -17,9 +17,9 @@ Ensure-DockerReady -TimeoutSeconds 120
 Write-Step "Verificando archivo .env en 05-mock-service..."
 $envInfo = Ensure-MockEnv -MockDir $MockDir
 if ($envInfo.Generated) {
-    Write-Ok "Se genero un nuevo INFO_TOKEN seguro en 05-mock-service\.env"
+    Write-Ok "Se generaron los secretos faltantes (INFO_TOKEN, API_PASS) en 05-mock-service\.env"
 } else {
-    Write-Ok "INFO_TOKEN cargado desde 05-mock-service\.env"
+    Write-Ok "Secretos cargados desde 05-mock-service\.env"
 }
 
 $needBuild = $true
@@ -87,6 +87,6 @@ if (-not $SkipSmoke) {
 Write-Host ""
 Write-Host "Mock service listo:" -ForegroundColor Green
 Write-Host "  Local URL : $localUrl"
-Write-Host "  INFO_TOKEN: $($envInfo.Token)"
-Write-Host "  Prueba    : curl.exe -i -H `"Authorization: Bearer $($envInfo.Token)`" $localUrl/info"
+Write-Host "  Secretos  : ******** (ver 05-mock-service\.env)"
+Write-Host "  Prueba    : curl.exe -i $localUrl/health"
 exit 0

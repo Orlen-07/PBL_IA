@@ -23,13 +23,12 @@ Esta carpeta contiene **todo lo construido** (UI completa + servicio Docker + im
 ```bash
 # UI (un solo proceso: API + SPA)         ->  http://127.0.0.1:8100
 ./01-ui/run.sh
-#   usuarios demo:  yo / yo                         (acceso rápido, administrador)
-#                   admin / Planta-Admin-2026       (puede iniciar/detener el simulador)
-#                   operador / Planta-Operador-2026
+#   usuarios demo: admin, operador, yo (claves generadas en 01-ui/backend/.env)
 # Desarrollo con recarga: backend `uv run uvicorn app.main:app --port 8100`; frontend `pnpm dev` (http://localhost:5173, proxy a 8100)
 
 # Servicio mock (Docker) + túnel         ->  ver 05-mock-service/README.md
-cd 05-mock-service && cp .env.example .env && docker compose up --build -d
+cd 05-mock-service && cp .env.example .env   # completar API_PASS e INFO_TOKEN
+docker compose up --build -d
 ```
 
 Requisitos: Docker Desktop con integración WSL, `uv`, Node 24 + `pnpm`. Los datos de la UI se regeneran borrando `01-ui/backend/data/`.
