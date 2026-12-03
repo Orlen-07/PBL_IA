@@ -102,22 +102,42 @@ ol{margin:0;padding-left:20px}ol li{margin-bottom:8px}
 .tips b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--g);color:#fff}
 label{display:grid;gap:4px;font-size:.85rem;color:var(--mut)}
 input[type=text],input[type=password]{padding:9px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink);width:100%}
-.login{min-height:100vh;display:flex;flex-direction:column}
-.login .stripe{height:6px}
-.login-body{max-width:none;flex:1;display:flex;align-items:center;justify-content:center;padding:24px 16px}
-.login-card{width:min(420px,100%);border-radius:16px;box-shadow:0 12px 36px rgba(27,122,61,.13);padding:34px;gap:16px}
-.login-card h1{font-size:1.7rem}.login-card h1 .a{color:var(--g)}.login-card h1 .b{color:var(--o)}
-.login-card input{font-size:16px;min-height:44px}
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:#fff}
+.login-hero{background:var(--g-d) linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/48px 48px;color:#fff;padding:48px clamp(24px,4vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.login-brand strong{display:block;font-size:1.35rem}.login-brand .b,.login-hero h2 em{color:var(--o)}
+.login-brand>span{font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
+.eyebrow{color:var(--o);font-weight:700;font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:14px}
+.login-hero h2{font-size:clamp(2rem,4.2vw,3.8rem);line-height:1.08;letter-spacing:-.02em;margin-bottom:20px}
+.login-hero h2 em{font-style:normal;display:block}
+.login-hero .lead{font-size:1.05rem;max-width:30em;opacity:.85}
+.ruler{height:34px;max-width:540px;opacity:.4;background:repeating-linear-gradient(90deg,#fff 0 1px,transparent 1px 67px) bottom left/100% 34px no-repeat,repeating-linear-gradient(90deg,#fff 0 1px,transparent 1px 13.4px) bottom left/100% 16px no-repeat}
+.login-side{display:flex;flex-direction:column;min-width:0}
+.login-side .stripe{height:6px}
+.login-body{max-width:none;flex:1;display:flex;align-items:center;justify-content:center;padding:32px 20px}
+.login-form{width:min(384px,100%);display:flex;flex-direction:column;gap:16px}
+.login-form h1{font-size:2rem}
+.field{position:relative}
+.field>svg{position:absolute;left:13px;top:15px;width:18px;height:18px;color:var(--mut);pointer-events:none}
+.login-form svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.login-form .field input{font-size:16px;min-height:48px;padding-left:42px;background:var(--bg)}
 #p::-ms-reveal{display:none}
-.pass{position:relative}.pass input[type]{padding-right:92px}
-.pass button{position:absolute;right:5px;top:5px;min-height:34px;padding:2px 10px;font-size:.85rem}
-.login-card .enter{min-height:48px;font-size:1.05rem}
-.login-foot{text-align:center;padding:12px 16px 20px}
+.field input#p{padding-right:52px}
+.field button{position:absolute;right:4px;top:4px;width:40px;min-height:40px;padding:0;border:0;background:none;display:grid;place-items:center;color:var(--mut)}
+.field button svg{width:20px;height:20px}
+.field button[aria-pressed=false] .slash{display:none}
+.field button[aria-pressed=true]{background:var(--g-l);color:var(--g-d)}
+.login-form .enter{min-height:50px;font-size:1.05rem}
+.login-foot{padding:0}
 .user{font-weight:600;overflow-wrap:anywhere}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (max-width:1300px){.kpis.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1050px){.two,.three{grid-template-columns:minmax(0,1fr)}.tips{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:799px){
+.login{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+.login-hero{padding:22px 20px;gap:16px}
+.login-hero h2{font-size:1.9rem;margin:0}
+.login-hero .lead,.ruler{display:none}
+.login-body{align-items:flex-start}
 .app{display:block}
 aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
 .brand{padding:12px 16px 8px}
@@ -135,21 +155,35 @@ nav svg{display:none}
 </head>
 <body>
 <div class="login" id="login" hidden>
-  <div class="stripe"></div>
-  <main class="login-body">
-    <form class="card login-card" id="loginForm" aria-labelledby="loginTitle">
-      <div><h1 id="loginTitle"><span class="a">Inspección</span> <span class="b">PC10</span></h1><p class="mut">Montaje de machetes · Inicia sesión para continuar</p></div>
-      <label for="u">Usuario<input id="u" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus></label>
-      <div>
-        <label for="p">Contraseña</label>
-        <div class="pass"><input id="p" type="password" autocomplete="current-password" required><button type="button" id="showPass" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button></div>
-      </div>
-      <p class="error small" id="loginErr" role="alert" hidden></p>
-      <button class="primary enter" id="loginBtn">Entrar</button>
-      <p class="small mut" role="status"><span class="dot" id="loginDot"></span><span id="loginState">Comprobando servicio…</span></p>
-    </form>
-  </main>
-  <footer class="login-foot small mut">Estación PC10 · Los resultados son una ayuda para el operador; la decisión final es de QA.</footer>
+  <section class="login-hero" aria-label="Presentación">
+    <div class="login-brand"><strong>Inspección <span class="b">PC10</span></strong><span>Montaje de machetes</span></div>
+    <div>
+      <p class="eyebrow">Línea de machetes · Estación PC10</p>
+      <h2>Cada machete, inspeccionado <em>antes de salir.</em></h2>
+      <p class="lead">Veredicto OK / Defecto con las fallas marcadas en la foto, historial de inspecciones y confirmación de QA.</p>
+    </div>
+    <div class="ruler" aria-hidden="true"></div>
+  </section>
+  <div class="login-side">
+    <div class="stripe"></div>
+    <main class="login-body">
+      <form class="login-form" id="loginForm" aria-labelledby="loginTitle">
+        <div><h1 id="loginTitle">Iniciar sesión</h1><p class="mut">Acceso para personal de planta autorizado.</p></div>
+        <div>
+          <label for="u">Usuario</label>
+          <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8M5 20a7 7 0 0114 0"/></svg><input id="u" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus></div>
+        </div>
+        <div>
+          <label for="p">Contraseña</label>
+          <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 018 0v3"/></svg><input id="p" type="password" autocomplete="current-password" required><button type="button" id="showPass" aria-pressed="false" aria-label="Mostrar contraseña"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6"/><path class="slash" d="M4 4l16 16"/></svg></button></div>
+        </div>
+        <p class="error small" id="loginErr" role="alert" hidden></p>
+        <button class="primary enter" id="loginBtn">Entrar</button>
+        <p class="small mut" role="status"><span class="dot" id="loginDot"></span><span id="loginState">Comprobando servicio…</span></p>
+        <p class="login-foot small mut">Estación PC10 · Los resultados son una ayuda para el operador; la decisión final es de QA.</p>
+      </form>
+    </main>
+  </div>
 </div>
 <div class="app" id="app" hidden>
 <aside>
@@ -356,7 +390,6 @@ async function api(url,opts={}){
 function loginError(msg){$('loginErr').textContent=msg||'';$('loginErr').hidden=!msg}
 function showPassword(on){
   $('p').type=on?'text':'password';
-  $('showPass').textContent=on?'Ocultar':'Mostrar';
   $('showPass').setAttribute('aria-pressed',on);
   $('showPass').setAttribute('aria-label',on?'Ocultar contraseña':'Mostrar contraseña');
 }
