@@ -8,6 +8,7 @@ services:
     volumes:
       - ./models:/models:ro
       - fleet-state:/state
+      - ../examples:/examples:ro
   edge:
     build:
       context: ../05-mock-service
@@ -16,6 +17,7 @@ services:
       CENTRAL_URL: http://central:9000
       FLEET_TOKEN: ${FLEET_TOKEN}
       STATION: PC10
+      INFO_TOKEN: ${FLEET_TOKEN}
     depends_on: [central]
 volumes:
   fleet-state:

@@ -9,6 +9,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from . import telemetry
+
 log = logging.getLogger("agent")
 FILES = ("model.onnx", "model.json")
 
@@ -40,7 +42,12 @@ class Agent:
     def sync(self) -> None:
         """Un ciclo: reportar estado, recibir la versión deseada y aplicarla si cambió."""
         report = {"machine": self.machine, "station": self.station, "version": self.current(), "error": self.error}
-        want = json.loads(self.fetch(f"{self.url}/sync", self.token, report))
+        report["telemetry"] = telemetry.drain()
+        try:
+            want = json.loads(self.fetch(f"{self.url}/sync", self.token, report))
+        except Exception:
+            telemetry.restore(report["telemetry"])  # se reintenta en el siguiente ciclo
+            raise
         version = want["version"]
         if version == self.current():
             self.error, self.failed = "", None

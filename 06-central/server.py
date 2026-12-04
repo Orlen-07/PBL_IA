@@ -12,12 +12,16 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import fleet
+import rules
 
 TOKEN = os.environ["FLEET_TOKEN"]
 STATION = os.getenv("STATION", "PC10")
 MODELS = Path(os.getenv("MODELS_DIR", "/models"))
 STATE = Path(os.getenv("STATE_FILE", "/state/fleet.json"))
 FILES = ("model.onnx", "model.json")
+MIN_SAMPLES = int(os.getenv("MIN_SAMPLES", "30"))
+MAX_P95_MS = float(os.getenv("MAX_P95_MS", "1000"))
+MAX_MEM_MB = float(os.getenv("MAX_MEM_MB", "1024"))
 lock = threading.Lock()
 state = json.loads(STATE.read_text()) if STATE.is_file() else fleet.new_state()
 app = FastAPI(title="IMACASA - flota")
@@ -37,16 +41,50 @@ def save():
     STATE.write_text(json.dumps(state, indent=2))
 
 
+def metrics(version: str | None) -> dict | None:
+    """metrics.json solo vale si se midió exactamente el model.onnx que hay ahora."""
+    path = MODELS / str(version) / "metrics.json"
+    if not version or not path.is_file():
+        return None
+    data = json.loads(path.read_text())
+    sha = hashlib.sha256((MODELS / version / "model.onnx").read_bytes()).hexdigest()
+    return data if data.get("model_sha256") == sha else None
+
+
+def event(text: str) -> None:
+    print("EVENTO:", text, flush=True)
+    state.setdefault("events", []).append(f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} {text}")
+
+
+def group(tier: str) -> dict:
+    window = state.get("window", {})
+    return rules.summary([window[k] for k, m in state["machines"].items() if m["tier"] == tier and k in window])
+
+
+def watch() -> None:
+    """Revierte el canario si falla al cargar o se desvía del grupo de producción."""
+    if not state["canary"]:
+        return
+    why = [m["error"] for m in state["machines"].values()
+           if m["tier"] == "canary" and m.get("error", "").startswith(state["canary"] + ":")]
+    why = why or rules.anomalies(group("canary"), group("production"), MIN_SAMPLES)
+    if why:
+        event(f"ROLLBACK AUTOMÁTICO de {state['canary']}: " + "; ".join(why))
+        fleet.release(state, "rollback")
+
+
 class Report(BaseModel):
     machine: str = Field(max_length=80)
     station: str
     version: str | None = None
     error: str = Field("", max_length=300)
+    telemetry: dict[str, dict[str, float]] = {}
 
 
 class Release(BaseModel):
     action: str
     version: str | None = None
+    force: bool = False
 
 
 @app.post("/sync", dependencies=[Depends(auth)])
@@ -57,6 +95,12 @@ def sync(r: Report):
         tier = fleet.register(state, r.machine)
         state["machines"][r.machine].update(version=r.version, error=r.error,
                                             seen=datetime.now(timezone.utc).isoformat())
+        new = r.telemetry.get(fleet.desired(state, tier))  # solo cuenta la versión que le corresponde
+        if new:
+            row = state.setdefault("window", {}).setdefault(r.machine, {})
+            for k, v in new.items():
+                row[k] = row.get(k, 0) + v
+        watch()
         want = fleet.desired(state, tier)
         save()
     hashes = {f: hashlib.sha256((MODELS / want / f).read_bytes()).hexdigest() for f in FILES} if want else {}
@@ -72,7 +116,10 @@ def download(version: str, name: str):
 
 @app.get("/fleet", dependencies=[Depends(auth)])
 def get_fleet():
-    return {**state, "available": versions()}
+    status = {v: "Production" if v == state["production"] else "Canary" if v == state["canary"]
+              else "Archived" if v == state["previous"] else "Staging" for v in versions()}
+    return {**state, "available": versions(), "status": status,
+            "groups": {t: group(t) for t in ("canary", "production")}}
 
 
 @app.post("/release", dependencies=[Depends(auth)])
@@ -80,9 +127,19 @@ def post_release(body: Release):
     if body.action in ("production", "canary") and body.version not in versions():
         raise HTTPException(404, "Versión no disponible")
     with lock:
+        if body.action == "canary":
+            why = rules.gate(metrics(state["production"]), metrics(body.version), MAX_P95_MS, MAX_MEM_MB)
+            if why and not body.force:
+                event(f"COMPUERTA rechaza {body.version}: " + "; ".join(why))
+                save()
+                raise HTTPException(409, "Compuerta: " + "; ".join(why))
+            if why:
+                event(f"COMPUERTA OMITIDA a mano para {body.version}")
         try:
             fleet.release(state, body.action, body.version)
         except ValueError as e:
             raise HTTPException(409, str(e)) from None
+        state["window"] = {}  # cada cambio abre una ventana de comparación nueva
+        event(f"{body.action} {body.version or ''}".strip())
         save()
     return {k: state[k] for k in ("production", "canary", "previous")}
