@@ -4,3 +4,4 @@ python-multipart>=0.0.9
 pillow>=10
 numpy
 ultralytics==8.4.225
+onnxruntime>=1.20

@@ -1,5 +1,7 @@
 """Envoltura del modelo YOLO. Ultralytics se importa al cargar (no al importar el módulo)."""
+import json
 import threading
+from pathlib import Path
 
 DEFECT_CLASS = "Falla"  # "Cuchilla" y "Mango" son partes de la pieza, no defectos
 CONF_FLOOR = 0.05
@@ -39,3 +41,78 @@ class Detector:
             r = self.model.predict(img, imgsz=self.imgsz, conf=CONF_FLOOR, verbose=False)[0]
         boxes = [(*b.xyxy[0].tolist(), float(b.conf), int(b.cls)) for b in r.boxes]
         return postprocess(boxes, r.names, self.thr)
+
+
+def letterbox(img, size: int, stride: int = 32):
+    """Escala el lado mayor a `size` y rellena hasta múltiplos de `stride` (igual que Ultralytics con .pt)."""
+    import numpy as np
+    from PIL import Image
+
+    w, h = img.size
+    r = min(size / w, size / h)
+    nw, nh = round(w * r), round(h * r)
+    dw, dh = (-nw) % stride / 2, (-nh) % stride / 2
+    left, top = round(dw - 0.1), round(dh - 0.1)
+    canvas = Image.new("RGB", (nw + round(dw * 2), nh + round(dh * 2)), (114, 114, 114))
+    try:  # mismo redimensionado que Ultralytics; sin OpenCV (pruebas de CI) se usa Pillow
+        import cv2
+
+        resized = Image.fromarray(cv2.resize(np.asarray(img), (nw, nh), interpolation=cv2.INTER_LINEAR))
+    except ImportError:
+        resized = img.resize((nw, nh), Image.BILINEAR)
+    canvas.paste(resized, (left, top))
+    x = np.asarray(canvas, dtype=np.float32).transpose(2, 0, 1)[None] / 255.0
+    return np.ascontiguousarray(x), r, left, top
+
+
+def decode(output, r, left, top, size, iou_thr: float, floor: float = CONF_FLOOR):
+    """Adaptador "ultralytics-detect" (YOLOv8/YOLO11): salida (1, 4 + clases, N) -> cajas tras NMS por clase."""
+    import numpy as np
+
+    pred = output[0].T
+    classes = pred[:, 4:].argmax(1)
+    scores = pred[:, 4:].max(1)
+    mask = scores >= floor
+    pred, classes, scores = pred[mask], classes[mask], scores[mask]
+    cx, cy, bw, bh = pred[:, 0], pred[:, 1], pred[:, 2], pred[:, 3]
+    xyxy = np.stack([(cx - bw / 2 - left) / r, (cy - bh / 2 - top) / r,
+                     (cx + bw / 2 - left) / r, (cy + bh / 2 - top) / r], 1)
+    xyxy[:, [0, 2]] = xyxy[:, [0, 2]].clip(0, size[0])
+    xyxy[:, [1, 3]] = xyxy[:, [1, 3]].clip(0, size[1])
+    areas = (xyxy[:, 2] - xyxy[:, 0]) * (xyxy[:, 3] - xyxy[:, 1])
+    keep, order = [], scores.argsort()[::-1]
+    while order.size and len(keep) < 300:
+        i, rest = order[0], order[1:]
+        keep.append(i)
+        inter = (np.minimum(xyxy[i, 2:], xyxy[rest, 2:]) - np.maximum(xyxy[i, :2], xyxy[rest, :2])).clip(0).prod(1)
+        iou = inter / (areas[i] + areas[rest] - inter + 1e-9)
+        order = rest[(iou <= iou_thr) | (classes[rest] != classes[i])]
+    return [(*xyxy[i].tolist(), float(scores[i]), int(classes[i])) for i in keep]
+
+
+class OnnxDetector:
+    """Modelo .onnx más su .json (clases, resolución, umbrales y datos de versión). No necesita Ultralytics."""
+
+    def __init__(self, path: str):
+        import onnxruntime as ort
+
+        cfg = json.loads(Path(path).with_suffix(".json").read_text(encoding="utf-8"))
+        if cfg["adapter"] != "ultralytics-detect":
+            raise ValueError(f"Adaptador no soportado: {cfg['adapter']}")
+        if DEFECT_CLASS not in cfg["classes"]:
+            raise ValueError(f"El modelo {path} no tiene la clase '{DEFECT_CLASS}'")
+        self.names, self.imgsz = cfg["classes"], cfg["imgsz"]
+        self.thr, self.iou = cfg["threshold"], cfg["iou"]
+        self.meta = {k: cfg[k] for k in ("model", "version", "model_sha256", "data_version", "threshold")}
+        self.session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        self._lock = threading.Lock()
+
+    def predict(self, img):
+        x, r, left, top = letterbox(img, self.imgsz)
+        with self._lock:
+            out = self.session.run(None, {self.session.get_inputs()[0].name: x})[0]
+        return postprocess(decode(out, r, left, top, img.size, self.iou), self.names, self.thr)
+
+
+def load_detector(path: str, imgsz: int, thr: float):
+    return OnnxDetector(path) if str(path).endswith(".onnx") else Detector(path, imgsz, thr)

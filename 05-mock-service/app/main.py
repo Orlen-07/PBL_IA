@@ -18,7 +18,8 @@ from fastapi.responses import FileResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-from .detector import Detector
+from . import agent
+from .detector import load_detector
 
 API_USER = os.getenv("API_USER", "pc10")
 API_PASS = os.getenv("API_PASS", "")
@@ -38,6 +39,7 @@ MAX_BYTES = 10 * 1024 * 1024
 
 log = logging.getLogger("inference")
 _detector = None
+_swapping = False
 
 
 def model_meta() -> dict:
@@ -55,9 +57,26 @@ def model_meta() -> dict:
 
 def get_detector():
     global _detector
-    if _detector is None and Path(MODEL_PATH).is_file():
-        _detector = Detector(MODEL_PATH, IMGSZ, THRESHOLD)
+    if _detector is None and not _swapping and Path(MODEL_PATH).is_file():
+        _detector = load_detector(MODEL_PATH, IMGSZ, THRESHOLD)
     return _detector
+
+
+def swap_model(path: str) -> None:
+    """Cambio en frío: se libera el modelo actual antes de cargar el nuevo. Si falla, vuelve el anterior."""
+    global _detector, _swapping, MODEL_PATH
+    _swapping = True
+    try:
+        _detector = None
+        try:
+            _detector = load_detector(path, IMGSZ, THRESHOLD)
+            MODEL_PATH = path
+        except Exception:
+            if Path(MODEL_PATH).is_file():
+                _detector = load_detector(MODEL_PATH, IMGSZ, THRESHOLD)
+            raise
+    finally:
+        _swapping = False
 
 
 @asynccontextmanager
@@ -66,6 +85,7 @@ async def lifespan(_: FastAPI):
         get_detector()  # se carga al arrancar para que la primera pieza no espere
     except Exception:
         log.exception("No se pudo cargar el modelo")
+    agent.start(swap_model, lambda: getattr(_detector, "meta", {}).get("version"))
     yield
 
 
@@ -111,7 +131,8 @@ def health():
 
 @app.get("/info", dependencies=[Depends(auth)])
 def info():
-    return {"team": TEAM, "station": STATION, "mode": MODE, "threshold": THRESHOLD, **model_meta(),
+    meta = getattr(_detector, "meta", None) or model_meta()
+    return {"team": TEAM, "station": STATION, "mode": MODE, "threshold": THRESHOLD, **meta,
             "timestamp": datetime.now(timezone.utc).isoformat()}
 
 
@@ -138,7 +159,7 @@ def predict(response: Response, file: UploadFile = File(...)):
     out["inference_ms"] = ms
 
     # Trazabilidad en cabeceras y bitácora: el cuerpo respeta el contrato.
-    rid, meta = uuid.uuid4().hex, model_meta()
+    rid, meta = uuid.uuid4().hex, getattr(det, "meta", None) or model_meta()
     review = REVIEW_LOW <= top < REVIEW_HIGH
     response.headers["X-Request-ID"] = rid
     response.headers["X-Model-Version"] = meta["version"]
