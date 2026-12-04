@@ -33,8 +33,26 @@ ctl rollback    # o: ctl promote
 ```
 Apagar y borrar el estado: `docker compose -f 06-central/compose.yaml down -v`
 
+## 4. Compuerta de calidad
+Descomprime el export de Label Studio **fuera del repo** (`images/`, `labels/`, `classes.txt`) y mide cada paquete:
+```bash
+for v in 2.0.0 2.1.0; do
+  sudo docker run --rm --user $(id -u):$(id -g) -v "$PWD":/repo -v "/ruta/golden":/golden:ro pc10-export \
+    python 06-central/evaluate_package.py 06-central/models/$v /golden
+done
+```
+`canary V` se rechaza si la candidata baja el recall o excede `MAX_P95_MS` (1000) o `MAX_MEM_MB` (1024).
+
+## 5. Telemetría y rollback automático
+`python3 06-central/make_faulty.py` crea la versión 9.9.9, defectuosa a propósito. Con la flota en 2.0.0:
+`ctl canary 9.9.9` (la compuerta la rechaza), `ctl canary 9.9.9 force`, esperar 15 s y enviar piezas con
+`docker compose -f 06-central/compose.yaml exec central python simulate.py`, luego `ctl status`.
+
 ## Límites
-- Sin compuertas de calidad (fase 2): la candidata se elige a mano.
-- Sin telemetría ni rollback automático (fase 4): `rollback` es manual.
-- Durante el cambio de modelo, `/predict` responde 503 por un momento. No espera a una pausa entre lotes.
-- Las máquinas simuladas no publican puerto; la interfaz sigue en `05-mock-service`.
+- El conjunto de la compuerta no es independiente si sus fotos se usaron para entrenar: las cifras salen infladas.
+- La latencia y la memoria se miden en esta computadora, no en el hardware de planta.
+- La telemetría cubre tasa de rechazo, confianza y tiempo de inferencia; no temperatura ni falsos rechazos confirmados.
+- El rollback compara con umbrales fijos y 30 piezas mínimas por grupo; no es una prueba estadística.
+- El aviso del rollback queda en `ctl status` y en el log del servidor; no envía mensajes.
+- Con el simulador las fotos son las de `examples/`: demuestra el mecanismo, no el desempeño.
+- Durante el cambio de modelo, `/predict` responde 503 por un momento.

@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-from . import agent
+from . import agent, telemetry
 from .detector import load_detector
 
 API_USER = os.getenv("API_USER", "pc10")
@@ -164,6 +164,7 @@ def predict(response: Response, file: UploadFile = File(...)):
     response.headers["X-Request-ID"] = rid
     response.headers["X-Model-Version"] = meta["version"]
     response.headers["X-Needs-Review"] = "1" if review else "0"
+    telemetry.record(meta["version"], verdict, top, ms)
     sha = hashlib.sha256(raw).hexdigest()
     append_log("predictions.jsonl", {"request_id": rid, "ts": datetime.now(timezone.utc).isoformat(),
                                      "image_sha256": sha, "verdict": verdict, "top_score": round(top, 4),
