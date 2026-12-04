@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 import fleet
 import rules
+import simulate
 
 TOKEN = os.environ["FLEET_TOKEN"]
 STATION = os.getenv("STATION", "PC10")
@@ -23,6 +24,7 @@ MIN_SAMPLES = int(os.getenv("MIN_SAMPLES", "30"))
 MAX_P95_MS = float(os.getenv("MAX_P95_MS", "1000"))
 MAX_MEM_MB = float(os.getenv("MAX_MEM_MB", "1024"))
 lock = threading.Lock()
+sim = {"running": False, "done": 0, "total": 0, "failed": 0, "error": ""}
 state = json.loads(STATE.read_text()) if STATE.is_file() else fleet.new_state()
 app = FastAPI(title="IMACASA - flota")
 
@@ -118,7 +120,12 @@ def download(version: str, name: str):
 def get_fleet():
     status = {v: "Production" if v == state["production"] else "Canary" if v == state["canary"]
               else "Archived" if v == state["previous"] else "Staging" for v in versions()}
-    return {**state, "available": versions(), "status": status,
+    measured = {v: metrics(v) for v in versions()}
+    gates = {v: rules.gate(measured.get(state["production"]), measured[v], MAX_P95_MS, MAX_MEM_MB)
+             for v in measured if v != state["production"]}
+    names = {v: json.loads((MODELS / v / "model.json").read_text()).get("model", v) for v in measured}
+    return {**state, "available": versions(), "status": status, "metrics": measured, "gates": gates,
+            "names": names, "sim": dict(sim), "min_samples": MIN_SAMPLES,
             "groups": {t: group(t) for t in ("canary", "production")}}
 
 
@@ -143,3 +150,27 @@ def post_release(body: Release):
         event(f"{body.action} {body.version or ''}".strip())
         save()
     return {k: state[k] for k in ("production", "canary", "previous")}
+
+
+def run_simulation():
+    try:
+        simulate.run(TOKEN, 35, lambda done, total, failed: sim.update(done=done, total=total, failed=failed))
+    except Exception as e:
+        sim["error"] = str(e)[:200]
+    finally:
+        sim["running"] = False
+
+
+@app.post("/simulate", dependencies=[Depends(auth)])
+def start_simulation():
+    with lock:
+        if sim["running"]:
+            raise HTTPException(409, "Ya hay una simulación en curso")
+        sim.update(running=True, done=0, total=35, failed=0, error="")
+    threading.Thread(target=run_simulation, daemon=True).start()
+    return {"started": True}
+
+
+@app.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(Path(__file__).parent / "dashboard.html")

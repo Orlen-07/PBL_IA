@@ -56,3 +56,7 @@ done
 - El aviso del rollback queda en `ctl status` y en el log del servidor; no envía mensajes.
 - Con el simulador las fotos son las de `examples/`: demuestra el mecanismo, no el desempeño.
 - Durante el cambio de modelo, `/predict` responde 503 por un momento.
+
+## Panel gráfico (puerto 9000)
+`sudo bash 06-central/demo.sh prepare` (una vez), `sudo bash 06-central/demo.sh up` y abrir `http://127.0.0.1:9000`
+con la clave que imprime. Apagar: `sudo bash 06-central/demo.sh down`.
