@@ -4,3 +4,4 @@ pillow>=10
 httpx
 pytest
 ruff
+numpy

@@ -22,6 +22,15 @@ jobs:
           curl -sf -u ci:ci-pass localhost:8000/info | grep -v no-registrado
       - if: failure()
         run: docker logs svc
+  fleet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pytest
+      - run: python -m pytest -q test_fleet.py
+        working-directory: 06-central
   ui:
     runs-on: ubuntu-latest
     steps:

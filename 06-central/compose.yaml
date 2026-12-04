@@ -1,0 +1,21 @@
+name: flota
+services:
+  central:
+    build: .
+    ports: ["127.0.0.1:9000:9000"]
+    environment:
+      FLEET_TOKEN: ${FLEET_TOKEN:?define FLEET_TOKEN}
+    volumes:
+      - ./models:/models:ro
+      - fleet-state:/state
+  edge:
+    build:
+      context: ../05-mock-service
+      dockerfile: Dockerfile.edge
+    environment:
+      CENTRAL_URL: http://central:9000
+      FLEET_TOKEN: ${FLEET_TOKEN}
+      STATION: PC10
+    depends_on: [central]
+volumes:
+  fleet-state:
