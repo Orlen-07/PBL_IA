@@ -9,16 +9,42 @@
 | Repositorio | https://github.com/Orlen-07/PBL_IA |
 | URL del túnel | https://slush-poise-commotion.ngrok-free.dev/ |
 | Credenciales (Basic) | ⟨completar SOLO en el PDF; no subir a GitHub⟩ |
+| Reporte completo | PDF de la Entrega 2 (plan de implementación, 6 meses) |
 
 ## Resumen
 
 Demo funcional que recibe la foto de un machete, responde **OK** o **DEFECTO** y encierra las regiones defectuosas. Incluye una API en Docker, interfaces web, integración continua y una demostración de despliegue canario sobre una flota simulada. El modelo ilustra el flujo: **no está validado para decidir solo en producción**.
 
+**Qué se propone a IMACASA:** pasar en 24 semanas del demo a una estación de inspección asistida por IA en Montaje (PC10), con un camino definido hacia Enderezado (PC08) e Inyectado (PC12). El sistema no rechaza piezas por sí solo hasta que la gerencia lo acepte en el mes 6.
+
+| Decisión | Qué se propone |
+|---|---|
+| Alcance del detector | Modo (b): veredicto y cajas, sin clasificar el tipo |
+| Modo de operación | Cabina fija junto a Montaje, con pedal y pantalla |
+| Cómputo | Computadora edge en la estación: sin internet, las fotos no salen de planta |
+| Duración y costo | 6 meses y US$ 7 560 a 12 510 para el piloto (sin licencia de software); cada estación adicional US$ 3 790 a 7 200 |
+| Meta del modelo | Detectar al menos 9 de cada 10 defectos con 2 o menos falsas alarmas por cada 10 piezas buenas, medido en una prueba fija acordada con Calidad |
+| Mantenimiento | Versionado de datos y modelos, reentrenamiento con disparadores, compuerta champion/challenger y vuelta atrás |
+
+## Contenido
+
+1. [Alcance del detector](#1-alcance-del-detector-modo-b-detección-y-localización)
+2. [Servicio de inferencia en Docker](#2-servicio-de-inferencia-en-docker)
+3. [Demo del modelo de visión](#3-demo-del-modelo-de-visión)
+4. [Demostración en interfaz](#4-demostración-en-interfaz)
+5. [Implementación en planta](#5-implementación-en-planta)
+6. [Arquitectura e integración de las 3 estaciones](#6-arquitectura-e-integración-de-las-3-estaciones)
+7. [Prácticas de MLOps](#7-prácticas-de-mlops)
+8. [Plan de desarrollo a 6 meses](#8-plan-de-desarrollo-a-6-meses)
+9. [Datos necesarios para producción](#9-datos-necesarios-para-producción)
+10. [Estructura del repositorio](#10-estructura-del-repositorio)
+11. [Referencias](#referencias)
+
 # 1. Alcance del detector: modo (b), detección y localización
 
 El sistema responde OK o DEFECTO y marca cada región defectuosa, sin decir de qué defecto se trata.
 
-**Justificación.** Las etiquetas actuales tienen una sola clase de defecto, `Falla`; las otras dos (`Cuchilla`, `Mango`) son partes de la pieza. Localizar ayuda a QA a revisar el punto señalado. Pasar al modo (c) exige reetiquetar por tipo de defecto y reunir suficientes ejemplos de cada uno.
+**Justificación.** Las etiquetas actuales tienen una sola clase de defecto, `Falla`; las otras dos (`Cuchilla`, `Mango`) son partes de la pieza. Con 134 fotos de 8 machetes defectuosos y ningún machete bueno no hay ejemplos suficientes por tipo para clasificar (modo c). Localizar ayuda a QA a revisar el punto señalado, y el tipo de defecto se registrará como dato para pasar al modo (c) cuando haya fotos. Pasar al modo (c) exige reetiquetar por tipo de defecto y reunir suficientes ejemplos de cada uno.
 
 **Datos del demo:** 134 fotos, 92 con falla y 225 cajas de falla, sin iluminación controlada.
 
@@ -51,6 +77,21 @@ Largo, ancho, desface y espesor quedan **fuera del demo**. Un OK significa "no s
 
 Autenticación Basic o Bearer. El servicio se publica con un túnel (ngrok; cloudflared de respaldo).
 
+**Contrato de `POST /predict`** (multipart/form-data, campo `file`). En modo b no hay campo `label`:
+
+```json
+{
+  "verdict": "OK" | "DEFECTO",
+  "confidence": 0.0-1.0,
+  "mode": "b",
+  "detections": [ { "bbox": [x, y, w, h], "score": 0.0-1.0 } ],
+  "image_size": [w, h],
+  "inference_ms": 34.6
+}
+```
+
+`bbox` está en píxeles: esquina superior izquierda, ancho y alto.
+
 ## 2.2 Cómo ejecutarlo
 
 ```bash
@@ -72,11 +113,13 @@ curl -i -u <cred> https://<url>/info                           # 200
 curl -i -u <cred> -F "file=@examples/defecto_1.jpeg" https://<url>/predict
 ```
 
-> 📷 **CAPTURA 1:** `/health` (200) e `/info` sin credenciales (401), por la URL pública.
+**Captura 1:** `/health` (200) e `/info` sin credenciales (401), por la URL pública.
 
-> 📷 **CAPTURA 2:** `/info` con credenciales (200), ocultando la clave.
+![Captura 1: /health 200 e /info 401](report/figures/captura_01_health_info401.png)
 
-> 📷 **CAPTURA 3:** `/predict` con su respuesta JSON.
+**Capturas 2 y 3:** `/info` con credenciales (200, clave oculta) y `/predict` con su respuesta JSON.
+
+![Capturas 2 y 3: /info con credenciales y /predict](report/figures/captura_02_03_info_predict.png)
 
 # 3. Demo del modelo de visión
 
@@ -84,9 +127,9 @@ curl -i -u <cred> -F "file=@examples/defecto_1.jpeg" https://<url>/predict
 
 1. **Entrada:** validación del archivo (máximo 10 MB), orientación EXIF y conversión a RGB.
 2. **Preproceso:** escalado con relleno a 960 px.
-3. **Modelo:** YOLOv8n ajustado, 100 épocas [1].
+3. **Modelo:** YOLOv8n ajustado, 100 épocas [1], con tres clases (`Falla`, `Cuchilla`, `Mango`). Solo `Falla` cuenta como defecto.
 4. **Postproceso:** supresión de no máximos, solo cajas `Falla`, umbral 0.25 y solo las que caen (al menos 50 %) sobre una `Cuchilla` o un `Mango` detectado; si no se detecta ninguna parte, se conservan todas.
-5. **Respuesta:** DEFECTO si queda al menos una caja. `confidence` es el mayor puntaje; si es OK, 1 menos el mayor puntaje bajo el umbral. No es una probabilidad calibrada.
+5. **Respuesta:** DEFECTO si queda al menos una caja. `confidence` es el mayor puntaje; si es OK, 1 menos el mayor puntaje bajo el umbral. No es una probabilidad calibrada. La interfaz marca para revisión manual las piezas con puntaje entre 0.10 y 0.50.
 
 ## 3.2 Comparación YOLOv8n y YOLO11n
 
@@ -104,9 +147,15 @@ Promedio de 3 semillas, partición 70/30; matriz de confusión sumada (134 predi
 
 **Decisión: YOLOv8n.** AUROC y mAP50 son equivalentes dentro de la variación. Con el umbral fijado, YOLOv8n deja escapar menos defectos (13 contra 25), y en calidad un defecto que pasa cuesta más que una revisión extra. Parte de la diferencia es el punto de operación: YOLO11n con umbral 0.10 alcanza recall 0.87 y falsas alarmas 0.26.
 
-Otros experimentos con YOLO11n, evaluados con particiones por grupo, se conservan como evidencia en [`experimentos/camila/`](experimentos/camila/). No son comparables directamente con la tabla anterior.
+Otros experimentos con YOLO11n (v0.2), evaluados con particiones por grupo, se conservan como evidencia en [`experimentos/camila/`](experimentos/camila/). No son comparables directamente con la tabla anterior: con la partición oficial dieron mAP@0.5 de 0.207 y recall de 0.402 (en entrenamiento el recall es 1.0, señal de sobreajuste); con la partición alternativa, mAP@0.5 de 0.149 y recall de 0.361.
 
-**Limitaciones:** la partición fue por foto y no por machete, así que las cifras pueden ser optimistas; no hay conjunto de prueba independiente; las métricas no se midieron sobre el peso final desplegado; la localización es débil; las cifras de esta tabla se midieron antes del filtro de partes del postproceso.
+**Qué no se puede afirmar todavía (limitaciones):**
+
+1. El conjunto no contiene machetes buenos, solo vistas sin `Falla`: no se mide la tasa real de falsas alarmas ni existe accuracy.
+2. Las cifras de esta tabla y las de los experimentos propios usaron particiones y umbrales distintos.
+3. La partición fue por foto y no por machete, así que las cifras pueden ser optimistas; no hay conjunto de prueba independiente; las métricas no se midieron sobre el peso final desplegado y se obtuvieron antes del filtro de partes del postproceso; la localización es débil.
+4. Con un umbral que favorece detectar defectos, el modelo propio marcó falla en cerca del 71 % de las vistas sin `Falla` de un proxy de 14 vistas.
+5. La clase `Falla` agrupa defectos distintos (remaches y óxido, agujero de remache faltante, costura del mango, ranuras de la hoja), lo que vuelve ambiguo el criterio.
 
 ## 3.3 Ejemplos reales del servicio
 
@@ -152,25 +201,45 @@ Cuatro de las cinco cajas están sobre **agujeros del estante**, no sobre el mac
 
 ## 4.1 Inspección (puerto 8000)
 
-> 📷 **CAPTURA 4:** pantalla de acceso.
+**Captura 4:** pantalla de acceso.
 
-> 📷 **CAPTURA 5:** "Inspeccionar" con una pieza y sus cajas.
+![Captura 4: acceso](report/figures/captura_04_acceso.png)
 
-> 📷 **CAPTURA 6:** "Historial".
+**Captura 5:** "Inspeccionar" con una pieza y sus cajas.
 
-> 📷 **CAPTURA 7:** "Indicadores".
+![Captura 5a: Inspeccionar, veredicto](report/figures/captura_05a_inspeccionar.png)
 
-> 📷 **CAPTURA 8:** "Modelo".
+![Captura 5b: pieza con sus cajas](report/figures/captura_05b_pieza_con_cajas.png)
+
+**Captura 6:** "Historial", con confirmación de QA y exportación a CSV.
+
+![Captura 6: historial](report/figures/captura_06_historial.png)
+
+**Captura 7:** "Indicadores".
+
+![Captura 7: indicadores](report/figures/captura_07_indicadores.png)
+
+**Captura 8:** "Modelo" (ficha del modelo: versión, versión de datos, umbral).
+
+![Captura 8: modelo](report/figures/captura_08_modelo.png)
 
 ## 4.2 Interfaz de planta (puerto 8100)
 
 PC10 usa el modelo real; PC08 y PC12 son simulados.
 
-> 📷 **CAPTURA 9:** tablero de las tres estaciones.
+**Captura 9:** tablero de las tres estaciones, vista de Montaje (PC10) con el modelo real e historial de planta.
+
+![Captura 9a: tablero de las tres estaciones](report/figures/captura_09a_tablero_planta.png)
+
+![Captura 9b: Montaje (PC10)](report/figures/captura_09b_montaje_pc10.png)
+
+![Captura 9c: historial de planta](report/figures/captura_09c_historial_planta.png)
 
 # 5. Implementación en planta
 
 **Enfoque:** cabina fija fuera de línea en PC10. Para la primera fase se descarta la estación sobre banda (obliga a sincronizar el disparo y controlar vibración) y la app móvil (no controla luz ni distancia).
+
+![Bosquejo de la estación de Montaje](report/figures/bosquejo_estacion.png)
 
 ```mermaid
 flowchart TB
@@ -188,13 +257,15 @@ flowchart TB
 
 | Aspecto | Propuesta |
 |---|---|
-| Quién opera | Personal de QA |
-| Dónde | Puesto fijo junto a PC10, fuera de la línea |
-| Captura | Cara A, voltear, cara B y una vista de canto para la cacha |
-| Veredicto | Texto y color, legible a 2 m; DEFECTO si lo es cualquier vista |
-| Conexión | Cámara por cable al mini PC, que ejecuta el servicio |
-| Ergonomía | Cuna a la altura del codo y pedal para tener las manos libres |
-| Contingencia | Si el servicio no responde, QA inspecciona a mano y lo registra |
+| Quién opera | Un inspector de Calidad por turno, entrenado en 2 horas |
+| Dónde | Puesto fijo junto a PC10, fuera de la línea (ubicación a acordar con IMACASA) |
+| Captura | Cara A, voltear, cara B y una vista de canto/unión para la cacha; el pedal dispara con luz y exposición fijas y una regla de escala visible en cada foto |
+| Veredicto | Texto grande y color (verde OK, rojo DEFECTO), legible a 2 m, con porcentaje de confianza y recuadro rojo sobre cada falla; DEFECTO si lo es cualquier vista |
+| Conexión | Cámara por cable al mini PC, que ejecuta el servicio; la aplicación lo consulta por la red local |
+| Ergonomía | Cuna a la altura del codo, una sola posición posible; pedal para tener las manos libres; sin pantalla táctil |
+| Contingencia | Si el servicio no responde, QA inspecciona a mano como hoy y lo registra; una UPS permite apagar el equipo sin dañar los registros |
+
+**Procedimiento:** (1) escanear o digitar el ID de la pieza; (2) colocarla en la cuna y pisar el pedal; (3) leer el veredicto (si es DEFECTO, se aparta); (4) si el puntaje está entre 0.10 y 0.50 aparece "Revisión manual recomendada"; (5) confirmar o corregir con un botón.
 
 # 6. Arquitectura e integración de las 3 estaciones
 
@@ -217,7 +288,7 @@ flowchart LR
   T --> E1 & E2 & E3
 ```
 
-Las tres estaciones comparten el contrato `/predict` y cambian el modelo y la configuración. El desface de cacha usa lógica común en PC10 y PC12.
+Las tres estaciones comparten el contrato `/predict`, la aplicación, el registro de piezas y las prácticas de MLOps, y cambian el modelo, el catálogo de defectos, el protocolo de captura y la cabina. El desface de cacha usa lógica común en PC10 y PC12.
 
 | Componente | Estado |
 |---|---|
@@ -233,29 +304,59 @@ Las tres estaciones comparten el contrato `/predict` y cambian el modelo y la co
 
 El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en cada push: linter del servicio (ruff), pruebas del contrato, postproceso, ONNX, agente y reglas de flota; construye la imagen, prueba `/predict` con el modelo real, prueba el backend y compila la interfaz.
 
-> 📷 **CAPTURA 10:** ejecución del CI en verde en GitHub Actions.
+**Captura 10:** ejecución del CI en verde en GitHub Actions.
 
-**Despliegue sin caída (propuesto):** dos contenedores (azul y verde) detrás de un proxy. Se levanta la versión nueva en paralelo, se ejecuta `smoke_test.py`, se cambia el destino y se conserva la anterior para volver. El demo usa un solo contenedor, así que reiniciarlo interrumpe unos segundos.
+![Captura 10: CI en verde](report/figures/captura_10_ci_verde.png)
+
+**Despliegue sin caída (propuesto, azul-verde):** (1) se levanta el contenedor nuevo en otro puerto con el modelo nuevo; (2) se espera `/health` 200 y se ejecuta `smoke_test.py`; (3) un proxy inverso cambia el tráfico; (4) el contenedor anterior se conserva 24 horas para volver atrás. El demo usa un solo contenedor, así que reiniciarlo interrumpe unos segundos.
 
 ## 7.2 Versionado y reproducibilidad
 
 - `03-models/registry.json` guarda versión, SHA-256 del peso, versión de datos y parámetros.
 - Cada predicción queda en `predictions.jsonl` con `request_id`, hash de la imagen, versión de modelo y de datos.
 - La versión de datos es un hash del contenido (fotos, etiquetas y `classes.txt`), calculado con `scripts/data_version.py`.
+- El endpoint `/info` informa la versión de modelo activa y la versión de datos.
 - Los modelos pueden exportarse a ONNX [7] con un archivo de configuración (clases, resolución, umbrales y versión). Los paquetes de la demo no se versionan en Git.
-- **Pendiente:** DVC para datos [2] y registro de modelos de MLflow [3].
+- **Pendiente:** DVC para datos [2] y registro de modelos de MLflow [3]; el umbral τ calibrado se versiona con el modelo.
+- **Cadena de reproducibilidad:** dado un veredicto se sigue versión del modelo → ejecución en MLflow → commit de código y versión de datos en DVC.
 
 ## 7.3 Política de reentrenamiento
 
-**Disparador (lo primero que ocurra):** 200 piezas nuevas confirmadas; PSI de confianza mayor que 0.2 (`scripts/drift.py`); desacuerdo de QA mayor que 10 % en una semana; cambio de producto, cacha o iluminación; o revisión trimestral.
+![Ciclo de reentrenamiento con compuerta](report/figures/ciclo_reentrenamiento.png)
 
-**Datos:** QA confirma el veredicto (`/feedback`) y un etiquetador corrige las cajas de los errores. Todas las fotos de un machete van a una sola partición. El conjunto de prueba se congela y no se usa para entrenar ni para elegir el umbral.
+**Disparador (lo primero que ocurra):**
+
+| Disparador | Condición |
+|---|---|
+| Desacuerdo con el inspector | Más de 1 de cada 10 piezas (10 %) en una semana |
+| Cambio en la línea | Cambio de producto, referencia, cacha, proveedor, luz o cámara: reentreno con una captura de unos 30 machetes del cambio |
+| Datos nuevos | 200 piezas nuevas confirmadas |
+| Deriva detectada | PSI de la distribución de confianza mayor que 0.2 frente a la semana de referencia (`scripts/drift.py`), o tasa de defectos fuera de ±3σ |
+| Calendario | Revisión trimestral |
+
+**Datos:** QA confirma el veredicto (`/feedback`, humano en el bucle) y un etiquetador corrige las cajas de los errores. Cada pieza nueva se asigna a una partición por su identificador: todas las fotos de un machete van a un solo grupo. Un 10 % de las confirmaciones lo revisa un segundo inspector. El conjunto de prueba se congela y no se usa para entrenar ni para elegir el umbral.
 
 **Compuerta champion/challenger (propuesta para producción, `scripts/gate.py`):** mismo conjunto de prueba; recall ≥ 0.90 y no menor que el del modelo actual; falsas alarmas ≤ máximo(0.20, actual); mAP50 no baja más de 0.02. El modelo actual **no alcanza** el recall 0.90 en la evaluación de la sección 3.2.
 
-**Rollback:** volver a la versión anterior del registro, restaurar su peso y reiniciar.
+Criterios adicionales propuestos, aún no implementados en `gate.py`: (1) no ser peor que el champion según una prueba pareada de McNemar; (2) no bajar más de 5 puntos el recall de ningún tipo de defecto; (3) latencia p95 ≤ 1 s y pasar las pruebas del contrato y de humo; (4) firma de Calidad sobre el resultado.
 
-**Monitoreo:** confianza por pieza, tasa de defecto, piezas con puntaje entre 0.10 y 0.50 marcadas para revisión y desacuerdos de QA. Además, el servicio marca al azar el 5 % de los OK para auditoría de QA (`AUDIT_RATE`, cabecera `X-Audit`), porque un defecto no visto no genera alerta.
+**Rollback:** volver a la versión anterior del registro, restaurar su peso, reiniciar y redesplegar la imagen anterior (objetivo: menos de 5 minutos, a ensayar en la fase 6).
+
+**Monitoreo (umbrales de alerta propuestos):**
+
+| Métrica | Alerta |
+|---|---|
+| Desacuerdo inspector–sistema (semanal) | Más de 1 de cada 10 piezas |
+| Falsas alarmas (DEFECTO corregido a OK) | Más de 2 de cada 10 piezas buenas |
+| Omisiones (OK corregido a DEFECTO y auditoría del 5 % de los OK) | Menos de 9 de cada 10 defectos detectados |
+| Piezas con puntaje entre 0.10 y 0.50 (revisión manual) | Más del doble de la línea base |
+| Distribución de confianza (PSI semanal) | PSI > 0.2 |
+| Tasa de defectos por turno | Fuera de ±3σ |
+| Latencia p95 | Más de 1 s |
+| Salud de cámara y luz (patrón gris) | Caída de más de 20 % |
+| Disponibilidad (`/health`) | Caída de más de 5 minutos |
+
+El servicio marca al azar el 5 % de los OK para auditoría de QA (`AUDIT_RATE`, cabecera `X-Audit`), porque un defecto no visto no genera alerta.
 
 ## 7.4 Demostración de despliegue canario (puerto 9000)
 
@@ -283,58 +384,92 @@ sudo bash 06-central/demo.sh up    # http://127.0.0.1:9000
 
 La preparación (exportar a ONNX, medir y construir imágenes) está en [`06-central/README.md`](06-central/README.md).
 
-> 📷 **CAPTURA 11:** panel con las 10 máquinas.
+**Captura 11:** panel con las 10 máquinas.
 
-> 📷 **CAPTURA 12:** la compuerta rechaza YOLO11n.
+![Captura 11: panel de flota](report/figures/captura_11_panel_flota.png)
 
-> 📷 **CAPTURA 13:** canario activo en una máquina.
+**Captura 12:** la compuerta rechaza YOLO11n.
 
-> 📷 **CAPTURA 14:** aviso de rollback automático e historial de eventos.
+![Captura 12: compuerta rechaza](report/figures/captura_12_compuerta_rechaza.png)
+
+**Captura 13:** canario activo en una máquina.
+
+![Captura 13: canario activo](report/figures/captura_13_canario_activo.png)
+
+> 📷 **CAPTURA 14 (pendiente):** aviso de rollback automático e historial de eventos. Falta tomarla desde el panel del puerto 9000 con `demo.sh up` y guardarla como `report/figures/captura_14_rollback.png`.
 
 # 8. Plan de desarrollo a 6 meses
 
+El plan dura 24 semanas; las fases se traslapan y cada una termina con un criterio de salida acordado con IMACASA.
+
+![Cronograma de 24 semanas](report/figures/cronograma_6_meses.png)
+
+Hitos: H1 catálogo aprobado (sem. 4), H2 estación lista (sem. 7), H3 datos congelados (sem. 13), H4 modelo listo (sem. 16), H5 fin de producción asistida (sem. 20), H6 decisión de IMACASA (sem. 24).
+
 | Mes | Fase | Entregables | Criterio de salida |
 |---|---|---|---|
-| 1 | Definición | Catálogo de defectos con muestras límite, tolerancias, protocolo de captura | Firmado por Calidad |
-| 2 | Montaje de captura | Cabina, cámara, luz, calibración, ID de machetes | Fotos repetibles |
-| 3 | Datos | Etiquetado con doble revisión en una muestra, DVC, flujo con Label Studio | Meta de datos de fase 1 y prueba congelada |
-| 4 | Modelo v3 | Comparar detector y detección de anomalías [4][5]; medición geométrica | Recall ≥ 0.90 en prueba fija |
-| 5 | Piloto en sombra | El sistema opina y QA decide; monitoreo | 4 semanas con desacuerdo medido |
-| 6 | Producción asistida | Servidor, despliegue azul/verde, capacitación, manual | Aceptación de IMACASA |
+| 1 | Catálogo y protocolo | Catálogo de defectos con muestras límite, tolerancias, protocolo de captura, línea base de fallas, orden de compra del equipo | Aprobado por Calidad; κ de Cohen ≥ 0.6 entre dos inspectores sobre 50 fotos |
+| 2 | Cabina, cámara y luz | Cabina, cámara, luz, calibración, ID de machetes, servicio Docker en el edge | Fotos repetibles (desplazamiento < 10 px; brillo del patrón gris varía < 10 %) |
+| 3 | Fotos y etiquetas | Captura y etiquetado con doble revisión del 10 %, DVC, flujo con Label Studio; curva de aprendizaje en la semana 10 | Al menos 15 machetes de prueba por tipo de defecto; prueba congelada |
+| 4 | Modelo de detección | Comparar detectores y detección de anomalías [4][5]; calibrar el umbral; medición geométrica | Recall ≥ 0.90 en la prueba fija y compuerta superada |
+| 5 | Producción asistida | El sistema opina y QA decide; monitoreo; auditoría del 5 % de los OK | 4 semanas; desacuerdo ≤ 1 de cada 10 y ninguna omisión crítica |
+| 6 | Servidor, manual y aceptación | Servidor de planta, respaldos, despliegue azul/verde, capacitación, manuales, prueba de vuelta atrás, informe de cierre con punto de equilibrio | Aceptación firmada por Gerencia y Calidad |
 
 ## 8.1 Del demo a producción
 
-- **Demo (hoy):** muestra el flujo completo.
-- **Piloto:** el sistema opina y QA decide.
-- **Producción asistida:** solo después de superar la compuerta en el piloto. El sistema no rechaza piezas por sí solo antes de eso.
+- **Demo (hoy):** muestra el flujo completo con 134 fotos de 8 machetes.
+- **Piloto (meses 1 a 4):** se instala la estación y se construye el modelo; el inspector decide.
+- **Producción asistida (mes 5):** el sistema opina y QA decide.
+- **Aceptación (mes 6):** Gerencia elige: (A) mantener el modo asistido, (B) permitir que el sistema aparte piezas con las de baja confianza a revisión manual, (C) extender a PC08 y PC12, o (D) no continuar conservando datos y catálogo. El sistema no rechaza piezas por sí solo antes de eso.
 
-## 8.2 Hardware (rangos estimados, por cotizar)
+**Criterios de aceptación (mes 6):** al menos 9 de cada 10 defectos detectados en la prueba fija (sostenido en las 4 semanas); 2 o menos falsas alarmas por cada 10 piezas buenas; desacuerdo con el inspector ≤ 1 de cada 10; veredicto en 1 s o menos; disponibilidad ≥ 95 % en horario de turno; 100 % de las piezas registradas con foto, fecha, veredicto, versión de modelo y respuesta de QA; manuales, capacitación y pruebas de restauración y vuelta atrás superadas.
+
+## 8.2 Hardware y costos (estimados, por cotizar)
 
 | Componente | Recomendación | Rango USD |
 |---|---|---|
-| Cámara | Industrial de 5 a 12 MP, obturador global, lente fijo | 300–900 |
-| Iluminación | Domo o barras difusas más luz rasante | 150–600 |
-| Cabina, cuna, regla, pedal | Perfil de aluminio y paneles opacos | 150–400 |
-| Cómputo edge | Mini PC x86 de 16 GB o Jetson Orin Nano | 300–800 |
-| Monitor | 21 a 24 pulgadas | 100–200 |
+| Cámara industrial 5 MP, obturador global | Basler ace 2 o similar (≈ $1 515–1 679 de lista) | 1 500–1 700 |
+| Lente C-mount | Enfoca el machete completo a distancia fija | 150–400 |
+| Iluminación | Dos luces LED (difusa y rasante), carcasa IP65 | 190–1 000 |
+| Cómputo edge | Jetson Orin Nano Super, SSD, caja y fuente | 400–600 |
+| Pantalla, pedal, cables, fuente de cámara | Veredicto legible a 2 m y manos libres | 250–450 |
+| Cabina opaca, cuna con topes y soporte | Fondo y luz constantes; taller local | 400–900 |
+| UPS | Protege la base de datos de cortes y picos | 100–250 |
+| **Subtotal equipo** | | **2 990–5 300** |
 
-**Infraestructura:** inferencia en el edge (funciona sin internet y las imágenes no salen de planta), servidor de planta para historial y registro, y GPU alquilada o bajo demanda para entrenar. Herramientas: GitHub Actions, Docker, ONNX Runtime, DVC y MLflow.
+| Rubro del piloto (6 meses) | USD |
+|---|---|
+| Equipo de la estación | 2 990–5 300 |
+| Importación (flete, arancel, IVA) | 500–1 300 |
+| Instalación y puesta en marcha | 300–600 |
+| Entrenamiento en la nube (≈ 100 h de GPU) | 50–150 |
+| Personal (inspector, TI, ingeniero de IA medio tiempo) | 3 720–5 160 |
+| **Total del piloto** (sin licencia de software) | **7 560–12 510** |
+
+Mantenimiento: US$ 150–500 al año. Cada estación adicional: US$ 3 790–7 200. La licencia comercial de Ultralytics (AGPL-3.0) está por cotizar.
+
+**Infraestructura:** inferencia en el edge (funciona sin internet y las imágenes no salen de planta), servidor de planta para historial y registro cuando haya varias estaciones, y GPU alquilada solo mientras se entrena. Herramientas: GitHub Actions, Docker, ONNX Runtime, DVC y MLflow.
 
 ## 8.3 Qué se necesita de IMACASA
 
-Acceso a la línea, a un punto eléctrico y de red; machetes buenos y defectuosos (incluidos los rechazados); un inspector de 2 a 4 horas por semana; tolerancias y muestras límite; permiso de uso de las imágenes; y un responsable de TI.
+Acceso a la línea (semana 1), a un punto eléctrico de 120 V con tierra y a un punto de red (unos 2 m² junto a Montaje); línea base de calidad (fallas por turno y costo por devolución); machetes defectuosos separados desde la semana 1 (meta de 600) y 500 machetes buenos durante la captura; un inspector de 2 a 4 horas por semana; muestras límite y tolerancias firmadas por Calidad; permiso de uso de las imágenes; un responsable de TI; y un suplente por rol.
 
 ## 8.4 Riesgos y mitigaciones
 
 | Riesgo | Mitigación |
 |---|---|
-| Pocos defectos reales | Guardar rechazos; anomalías entrenadas con piezas OK |
-| Reflejos y cambios de luz | Cabina opaca, luz difusa, exposición fija |
-| Criterios distintos entre inspectores | Muestras límite y doble etiquetado |
+| Pocos defectos reales (llegar a 600 machetes) | Separar piezas desde la semana 1; guardar rechazos; priorizar tipos escasos; defectos inducidos solo en entrenamiento |
+| Reflejos y cambios de luz | Cabina opaca, luz difusa y rasante, fondo mate, exposición fija, patrón gris |
+| Criterios distintos entre inspectores | Muestras límite, κ ≥ 0.6 y doble etiquetado del 10 % |
+| Retraso de importación | Pedido en la semana 1; cabina local en paralelo; cámara provisional |
+| El modelo no alcanza la meta | Ampliar datos del tipo débil, ajustar meta con Calidad, mantener modo asistido |
+| Fuga de datos que infla las métricas | Partición por machete y prueba fija sin ajustes |
 | Defecto no detectado | QA decide en el piloto; auditoría de OK |
-| Cambio de producto o cacha | Detectar drift y recolectar antes de activar |
+| Cambio de producto o cacha | Control de cambios con una semana de aviso; detectar drift y reentrenar |
+| Cortes de energía y calor | UPS, carcasas IP65, ventilación |
 | Licencia AGPL-3.0 de Ultralytics [1] | Decidir antes del piloto: licencia comercial u otro detector |
 | Falla del túnel o del equipo | Operación local e inspección manual de respaldo |
+| Dependencia de una sola persona | Suplente por rol y procedimientos escritos |
 
 ## 8.5 Siguientes pasos y mejoras futuras
 
@@ -346,7 +481,32 @@ Acceso a la línea, a un punto eléctrico y de red; machetes buenos y defectuoso
 
 # 9. Datos necesarios para producción
 
-Como referencia, MVTec AD usa del orden de cientos de imágenes buenas por categoría [4] y Ultralytics recomienda al menos 1500 imágenes y 10 000 instancias por clase [6]. Con captura controlada se propone empezar por debajo de esa recomendación y crecer según las curvas de aprendizaje. Son estimaciones por validar.
+Como referencia, MVTec AD usa del orden de cientos de imágenes buenas por categoría [4] y Ultralytics recomienda al menos 1500 imágenes y 10 000 instancias por clase [6]. Con captura controlada se propone empezar por debajo de esa recomendación y crecer según la curva de aprendizaje de la semana 10. Son estimaciones por validar.
+
+## 9.1 Estimación por defecto (base del presupuesto y del cronograma)
+
+3 vistas por machete; cada machete se cuenta una vez por su defecto principal; partición 70/15/15 **por machete físico**.
+
+| Defecto | Machetes | Fotos | Entren. / val. / prueba | Argumento |
+|---|---|---|---|---|
+| Buenos (OK) | 500 | 1 500 | 350 / 75 / 75 | Cientos de buenos por categoría en la literatura; 75 de prueba miden falsas alarmas con ±9 puntos |
+| Remache faltante | 150 | 450 | 105 / 22 / 23 | Posiciones fijas y aspecto consistente, pero pequeño: vista de unión y luz rasante |
+| Óxido (cacha, remaches, hoja) | 200 | 600 | 140 / 30 / 30 | La más variable en forma, tono y extensión; se confunde con manchas y sombras |
+| Mal ajuste o costura del mango | 150 | 450 | 105 / 22 / 23 | Sutil y sensible al ángulo; mayor ambigüedad entre inspectores |
+| Ranuras u otras marcas en la hoja | 100 | 300 | 70 / 15 / 15 | Poco frecuente y heterogéneo: peor caso; una sola categoría |
+| **Total** | **1 100** | **3 300** | **770 / 164 / 166** | 600 con defecto (420/89/91) y 500 buenos (350/75/75) |
+
+**Conversión a machetes físicos:** 1 100 machetes × 3 vistas = 3 300 fotos, unas 137 veces más machetes distintos que las 8 piezas del demo. En 7 semanas son unos 160 machetes por semana (32 por día).
+
+**Límites estadísticos:** la prueba fija tiene 91 machetes con defecto y 75 buenos; con 9 de cada 10 defectos detectados el intervalo de confianza del 95 % es de unos ±6 puntos, y con 15 falsas alarmas en 75 piezas buenas, de unos ±9. Por eso la aceptación se evalúa sobre los 91 defectos en conjunto y el recall por tipo solo se reporta.
+
+**Protocolo de captura:** vista 1 cara A (luz difusa), vista 2 cara B (luz difusa) y vista 3 unión de hoja y cacha (luz rasante); fondo mate constante con regla de escala y patrón gris en cada foto; cada machete lleva etiqueta con código y todas sus fotos heredan el ID; bitácora con fecha, turno, inspector, tipo de defecto confirmado y si es natural o inducido (los inducidos, solo para entrenamiento).
+
+**Cómo se evita la fuga de datos:** partición por machete (nunca por foto) calculada de forma determinista desde el ID; se descartan duplicados con huellas de imagen; la prueba fija solo sirve para decidir, nunca para ajustar hiperparámetros ni el umbral τ.
+
+## 9.2 Referencia por punto de inspección (reporte técnico)
+
+Un machete puede servir para varios puntos, así que las filas no se suman sin descontar repetidos; como mínimo harían falta 500 machetes distintos, si los OK se comparten y hay suficientes defectuosos. En mediciones, 0/30/70 significa nada para entrenar, 30 % para calibrar y 70 % para probar.
 
 | Punto | Imágenes OK | Con defecto | Machetes OK / defectuosos | Split | Argumento |
 |---|---|---|---|---|---|
@@ -358,8 +518,6 @@ Como referencia, MVTec AD usa del orden de cientos de imágenes buenas por categ
 | Largo fuera de tolerancia | 150 | 90 | 50 / 30 | 0/30/70 | Medición contra instrumento |
 | Ancho fuera de tolerancia | 150 | 90 | 50 / 30 | 0/30/70 | Medición contra instrumento |
 | Espesor | — | — | — | — | Instrumento |
-
-**Conversión:** machetes = imágenes / 3 tomas útiles por machete y punto. Un machete puede servir para varios puntos, así que las filas no se suman sin descontar repetidos; como mínimo harían falta 500 machetes distintos, si los OK se comparten y hay suficientes defectuosos. En mediciones, 0/30/70 significa nada para entrenar, 30 % para calibrar y 70 % para probar. La partición es **por machete físico**.
 
 # 10. Estructura del repositorio
 
