@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flota y modelos · PC10</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:#f4f8f5;color:#15201a}
+header{background:#fff;border-bottom:4px solid #00833e;padding:14px 24px}h1{margin:0;font-size:22px;color:#00833e}
+header small,.mut{color:#66736b}main{max-width:1100px;margin:auto;padding:16px}
+section{background:#fff;border:1px solid #dfe7e2;border-radius:12px;padding:16px;margin-bottom:14px}h2{margin:0 0 12px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.m{border:2px solid #cfd9d3;border-radius:10px;padding:10px}.m.canary{border-color:#f29100;background:#fff7e8}
+.m b{display:block;font-size:20px}.m.wait{opacity:.5}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #e7ede9;vertical-align:top}
+button{font:inherit;border:0;border-radius:8px;padding:8px 14px;background:#00833e;color:#fff;cursor:pointer;margin:2px}
+button.sec{background:#455a4e}button.warn{background:#b3261e}button:disabled{opacity:.4;cursor:default}
+.alert{padding:14px;border-radius:10px;margin-bottom:14px;font-weight:600}.bad{background:#fde8e6;color:#8c1d18}
+.ok{background:#e5f5ea;color:#0b5c2e}.info{background:#fff3da;color:#7a4b00}
+progress{width:100%;height:14px}input{font:inherit;padding:8px;border:1px solid #cfd9d3;border-radius:8px}[hidden]{display:none!important}
+</style></head><body>
+<header><h1>Flota y modelos · PC10</h1><small>Demostración con máquinas simuladas</small></header>
+<main>
+<section id="login"><h2>Acceso</h2><input id="token" type="password" placeholder="Clave de la flota">
+<button id="enter">Entrar</button> <span id="lerr" class="mut"></span></section>
+<div id="app" hidden>
+<div id="msg" class="alert" hidden></div><div id="banner" class="alert" hidden></div>
+<section><h2>Máquinas</h2><div id="machines" class="grid"></div></section>
+<section><h2>Modelos y compuerta de calidad</h2><table><thead><tr><th>Modelo</th><th>Estado</th><th>Recall foto</th>
+<th>Recall cajas</th><th>Latencia p95</th><th>Memoria</th><th>Compuerta</th><th>Acción</th></tr></thead><tbody id="models"></tbody></table>
+<p class="mut">Medido en esta computadora. Si las fotos se usaron para entrenar, el recall sale inflado.</p>
+<button id="promote">Promover canario</button><button id="rollback" class="sec">Revertir</button></section>
+<section><h2>Simulación de producción</h2><button id="sim">Simular producción</button> <span id="simtext" class="mut"></span>
+<progress id="bar" value="0" max="35"></progress>
+<table><thead><tr><th>Grupo</th><th>Piezas</th><th>Tasa de rechazo</th><th>Tiempo por pieza</th></tr></thead><tbody id="groups"></tbody></table>
+<p class="mut" id="rule"></p></section>
+<section><h2>Historial de eventos</h2><div id="events"></div></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+let token='';try{token=sessionStorage.getItem('fleet')||''}catch(e){}
+function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
+function row(cells){const tr=el('tr');for(const c of cells){const td=el('td');td.append(c);tr.append(td)}return tr}
+async function api(path,body){
+  const r=await fetch(path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(d.detail||'Error '+r.status);e.status=r.status;throw e}
+  return d}
+function say(text,cls){$('msg').textContent=text;$('msg').className='alert '+cls;$('msg').hidden=false}
+async function act(path,body,done){
+  try{await api(path,body);say(done,'ok')}
+  catch(e){say(e.message.startsWith('Compuerta')?'La compuerta rechazó el modelo. '+e.message.slice(11):e.message,'bad')}
+  refresh()}
+function button(text,cls,fn,off){const b=el('button',text,cls);b.onclick=fn;b.disabled=!!off;return b}
+const pct=x=>x==null?'—':(x*100).toFixed(1)+' %';
+const STATUS={Production:'Producción',Canary:'Canario',Archived:'Archivado',Staging:'En espera'};
+function paint(d){
+  const machines=Object.entries(d.machines).sort((a,b)=>(a[1].tier>b[1].tier)-(a[1].tier<b[1].tier)||a[0].localeCompare(b[0]));
+  let synced=machines.length>0;
+  $('machines').replaceChildren(...machines.map(([id,m],i)=>{
+    const want=m.tier==='canary'&&d.canary?d.canary:d.production, wait=m.version!==want;
+    if(wait)synced=false;
+    const card=el('div',undefined,'m '+(m.tier==='canary'?'canary':'')+(wait?' wait':''));
+    card.append(el('span','Máquina '+(i+1)+(m.tier==='canary'?' · grupo canario':'')),el('b',m.version||'sin modelo'),
+      el('span',wait?'actualizando…':(d.names[m.version]||''),'mut'));
+    if(m.error)card.append(el('div',m.error,'mut'));
+    return card}));
+  $('models').replaceChildren(...d.available.map(v=>{
+    const x=d.metrics[v]||{}, why=d.gates[v];
+    const gate=v===d.production?'Referencia':why.length?'Rechazado: '+why.join('; '):'Aprobado';
+    const actions=el('div');
+    if(v!==d.production){
+      actions.append(button('Lanzar canario','',()=>act('/release',{action:'canary',version:v},'Canario '+v+' lanzado'),d.sim.running||d.canary===v));
+      if(why.length)actions.append(button('Forzar (solo demo)','warn',()=>{
+        if(confirm('Esto omite la compuerta de calidad. Solo para la demostración.'))act('/release',{action:'canary',version:v,force:true},'Canario '+v+' forzado sin compuerta')},d.sim.running||d.canary===v))}
+    return row([v+' · '+d.names[v],STATUS[d.status[v]],pct(x.recall),pct(x.box_recall),
+      x.p95_ms==null?'—':x.p95_ms.toFixed(0)+' ms',x.peak_mem_mb==null?'—':x.peak_mem_mb.toFixed(0)+' MB',gate,actions])}));
+  $('promote').disabled=!d.canary||d.sim.running;
+  $('rollback').disabled=(!d.canary&&!d.previous)||d.sim.running;
+  $('sim').disabled=d.sim.running||!synced;
+  $('bar').value=d.sim.done;$('bar').max=d.sim.total||35;
+  $('simtext').textContent=d.sim.error?'Error: '+d.sim.error:d.sim.running?'Enviando piezas: ronda '+d.sim.done+' de '+d.sim.total:
+    !synced?'Esperando a que las máquinas terminen de actualizarse…':d.sim.done?'Terminada ('+d.sim.failed+' envíos fallidos)':'';
+  $('groups').replaceChildren(...[['canary','Canario'],['production','Producción']].map(([k,n])=>{
+    const g=d.groups[k];return row([n,String(g.n),g.n?pct(g.defect_rate):'—',g.n?g.mean_ms.toFixed(0)+' ms':'—'])}));
+  $('rule').textContent='Las cifras se acumulan mientras hay un canario. La comparación exige '+d.min_samples+' piezas por grupo.';
+  const events=(d.events||[]).slice().reverse();
+  const last=events.find(e=>/ROLLBACK AUTOMÁTICO| canary | promote| rollback| production /.test(e+' '));
+  const b=$('banner');
+  if(d.canary){b.hidden=false;b.className='alert info';b.textContent='Canario activo: versión '+d.canary+' en el 10 % de la flota.'}
+  else if(last&&last.includes('ROLLBACK AUTOMÁTICO')){b.hidden=false;b.className='alert bad';b.textContent=last.slice(last.indexOf('ROLLBACK'))}
+  else b.hidden=true;
+  $('events').replaceChildren(...events.slice(0,10).map(e=>{
+    const i=e.indexOf(' ');return el('div',new Date(e.slice(0,i)).toLocaleTimeString()+' · '+e.slice(i+1))}))}
+async function refresh(){
+  if(!token)return;
+  try{const d=await api('/fleet');$('login').hidden=true;$('app').hidden=false;paint(d)}
+  catch(e){if(e.status===401){token='';$('login').hidden=false;$('app').hidden=true;$('lerr').textContent='Clave incorrecta'}
+    else say('Sin conexión con el servidor central: '+e.message,'bad')}}
+$('enter').onclick=()=>{token=$('token').value.trim();try{sessionStorage.setItem('fleet',token)}catch(e){}$('lerr').textContent='';refresh()};
+$('token').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
+$('promote').onclick=()=>act('/release',{action:'promote'},'Canario promovido a producción');
+$('rollback').onclick=()=>act('/release',{action:'rollback'},'Versión revertida');
+$('sim').onclick=()=>act('/simulate',{},'Simulación iniciada');
+refresh();setInterval(refresh,2000);
+</script></body></html>
