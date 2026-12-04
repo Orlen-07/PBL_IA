@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| Equipo | Planta, número ⟨completar⟩ |
-| Integrantes | ⟨completar⟩ |
+| Equipo | PC10, Montaje, Grupo 6 |
+| Integrantes | Enrique Adonay, Camila Jovel, Lucy Guerra, Oliver Rivera |
 | Repositorio | https://github.com/Orlen-07/PBL_IA |
-| URL del túnel | ⟨https://slush-poise-commotion.ngrok-free.dev/⟩ |
+| URL del túnel | https://slush-poise-commotion.ngrok-free.dev/ |
 | Credenciales (Basic) | ⟨completar SOLO en el PDF; no subir a GitHub⟩ |
 
 ## Resumen
