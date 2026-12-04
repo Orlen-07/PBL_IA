@@ -7,7 +7,7 @@
 | Equipo | Planta, número ⟨completar⟩ |
 | Integrantes | ⟨completar⟩ |
 | Repositorio | https://github.com/Orlen-07/PBL_IA |
-| URL del túnel | ⟨completar⟩ |
+| URL del túnel | ⟨https://slush-poise-commotion.ngrok-free.dev/⟩ |
 | Credenciales (Basic) | ⟨completar SOLO en el PDF; no subir a GitHub⟩ |
 
 ## Resumen
