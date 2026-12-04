@@ -8,7 +8,7 @@
 | Integrantes | Enrique Adonay, Camila Jovel, Lucy Guerra, Oliver Rivera |
 | Repositorio | https://github.com/Orlen-07/PBL_IA |
 | URL del túnel | https://slush-poise-commotion.ngrok-free.dev/ |
-| Credenciales (Basic) | ⟨completar SOLO en el PDF; no subir a GitHub⟩ |
+| Credenciales (Basic) | ⟨Mandadas por correo⟩ |
 | Reporte completo | PDF de la Entrega 2 (plan de implementación, 6 meses) |
 
 ## Resumen
