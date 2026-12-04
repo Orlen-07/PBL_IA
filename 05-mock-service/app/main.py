@@ -5,6 +5,7 @@ import io
 import json
 import logging
 import os
+import random
 import secrets
 import time
 import uuid
@@ -33,6 +34,7 @@ IMGSZ = int(os.getenv("IMGSZ", "960"))
 THRESHOLD = float(os.getenv("DEFECT_THRESHOLD", "0.25"))
 REVIEW_LOW = float(os.getenv("REVIEW_LOW", "0.10"))
 REVIEW_HIGH = float(os.getenv("REVIEW_HIGH", "0.50"))
+AUDIT_RATE = float(os.getenv("AUDIT_RATE", "0.05"))  # fracción de los OK que QA revisa al azar
 LOG_DIR = Path(os.getenv("LOG_DIR", "/data"))
 SAVE_IMAGES = os.getenv("SAVE_IMAGES", "0") == "1"
 MAX_BYTES = 10 * 1024 * 1024
@@ -161,14 +163,16 @@ def predict(response: Response, file: UploadFile = File(...)):
     # Trazabilidad en cabeceras y bitácora: el cuerpo respeta el contrato.
     rid, meta = uuid.uuid4().hex, getattr(det, "meta", None) or model_meta()
     review = REVIEW_LOW <= top < REVIEW_HIGH
+    audit = verdict == "OK" and not review and random.random() < AUDIT_RATE  # auditoría al azar de OK
     response.headers["X-Request-ID"] = rid
     response.headers["X-Model-Version"] = meta["version"]
     response.headers["X-Needs-Review"] = "1" if review else "0"
+    response.headers["X-Audit"] = "1" if audit else "0"
     telemetry.record(meta["version"], verdict, top, ms)
     sha = hashlib.sha256(raw).hexdigest()
     append_log("predictions.jsonl", {"request_id": rid, "ts": datetime.now(timezone.utc).isoformat(),
                                      "image_sha256": sha, "verdict": verdict, "top_score": round(top, 4),
-                                     "needs_review": review, "inference_ms": ms,
+                                     "needs_review": review, "audit": audit, "inference_ms": ms,
                                      "n_detections": len(dets), **meta})
     if SAVE_IMAGES:
         try:
@@ -203,6 +207,9 @@ def stats(last: int = 200):
     return {"n": n,
             "defect_rate": round(sum(p["verdict"] == "DEFECTO" for p in preds) / n, 4) if n else None,
             "review_rate": round(sum(p["needs_review"] for p in preds) / n, 4) if n else None,
+            "audit_n": sum(bool(p.get("audit")) for p in preds),
+            "audit_disagreements": sum(bool(p.get("audit")) and fb.get(p["request_id"], p["verdict"]) != p["verdict"]
+                                       for p in preds),
             "mean_top_score": round(sum(p["top_score"] for p in preds) / n, 4) if n else None,
             "feedback_n": len(fb),
             "feedback_disagreements": sum(verdicts.get(k) != v for k, v in fb.items())}
@@ -213,7 +220,7 @@ def history(limit: int = 20000):
     """Bitácora de inspecciones con la última respuesta de QA, para el historial y las gráficas."""
     preds = read_log("predictions.jsonl")
     fb = {f["request_id"]: f["true_verdict"] for f in read_log("feedback.jsonl")}
-    keys = ("request_id", "ts", "verdict", "top_score", "needs_review", "inference_ms", "n_detections")
+    keys = ("request_id", "ts", "verdict", "top_score", "needs_review", "audit", "inference_ms", "n_detections")
     last = preds[-max(1, min(limit, 100000)):]
     return {"total": len(preds),
             "items": [{**{k: p.get(k) for k in keys}, "qa": fb.get(p["request_id"])} for p in last]}

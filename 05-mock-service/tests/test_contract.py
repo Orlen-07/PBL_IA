@@ -106,3 +106,34 @@ def test_history_une_predicciones_y_qa():
     assert [i["qa"] for i in d["items"]] == [None, "OK", None]
     assert d["items"][0]["n_detections"] == 1 and "image_sha256" not in d["items"][0]
     assert [i["request_id"] for i in client.get("/history?limit=1", auth=BASIC).json()["items"]] == ids[-1:]
+
+
+class OkDetector:
+    def __init__(self, top=0.02):
+        self.top = top
+
+    def predict(self, img):
+        return "OK", 1 - self.top, [], self.top
+
+
+def test_auditoria_aleatoria_de_ok(monkeypatch):
+    monkeypatch.setattr(m, "get_detector", lambda: OkDetector())
+    monkeypatch.setattr(m, "AUDIT_RATE", 1.0)
+    r = client.post("/predict", files=png(), auth=BASIC)
+    assert r.headers["x-audit"] == "1" and r.headers["x-needs-review"] == "0"
+    assert "audit" not in r.json()  # el cuerpo respeta el contrato
+    client.post("/feedback", json={"request_id": r.headers["x-request-id"], "true_verdict": "DEFECTO"}, auth=BASIC)
+    s = client.get("/stats", auth=BASIC).json()
+    assert s["audit_n"] == 1 and s["audit_disagreements"] == 1
+    assert client.get("/history", auth=BASIC).json()["items"][0]["audit"] is True
+
+
+def test_sin_auditoria_si_no_es_ok_o_ya_va_a_revision(monkeypatch):
+    monkeypatch.setattr(m, "AUDIT_RATE", 1.0)
+    assert client.post("/predict", files=png(), auth=BASIC).headers["x-audit"] == "0"  # DEFECTO
+    monkeypatch.setattr(m, "get_detector", lambda: OkDetector(top=0.3))  # OK en zona de revisión
+    r = client.post("/predict", files=png(), auth=BASIC)
+    assert r.headers["x-needs-review"] == "1" and r.headers["x-audit"] == "0"
+    monkeypatch.setattr(m, "AUDIT_RATE", 0.0)
+    monkeypatch.setattr(m, "get_detector", lambda: OkDetector())
+    assert client.post("/predict", files=png(), auth=BASIC).headers["x-audit"] == "0"

@@ -1,183 +1,391 @@
-# IMACASA · PC10 Montaje · Entrega 2
+# Inspección visual de defectos asistida por IA · PC10 Montaje · IMACASA
 
-Inspección de machetes con YOLOv8n (modo b: veredicto + cajas).
-
-| Qué | Dónde |
-|---|---|
-| API de inferencia, Docker, túnel, interfaz | `05-mock-service/` (ver su README) |
-| Peso entrenado, registro y evaluación | `03-models/` |
-| CI | `.github/workflows/ci.yml` |
-| Reporte (plan de desarrollo) | `report/reporte.md` |
-| UI de planta (PC10 usa el modelo real; PC08/PC12 simulados) | `01-ui/` |
-| Imágenes para la prueba en vivo | `examples/` |
-
-Para la UI con el modelo real: levantar primero `05-mock-service` y luego `01-ui` (lee usuario y clave de `05-mock-service/.env`).
-
----
-
-## Anexo: documentación del Checkpoint 1 (histórica)
-
-# IMACASA · PC10 Montaje · Equipo Planta (G2)
-
-Checkpoint 1 de *Ingeniería de la IA* (PBL): inspección visual de defectos asistida por IA en la línea de machetes de IMACASA.
-Esta carpeta contiene **todo lo construido** (UI completa + servicio Docker + imágenes demo) y la **guía para que el equipo escriba el PDF** (`CP1_Equipo##_PC10.pdf`, máx. 10 páginas sin referencias).
-
-> **Lee primero:** qué está hecho, qué falta, y las 6 cosas que hay que confirmar (sección 9).
-
-## 1. Estado
-
-| Pieza | Estado | Dónde |
-|---|---|---|
-| UI con login, tiempo real, 3 estaciones, historial filtrable | **Hecha** y verificada (9 tests backend, typecheck, 11 capturas automáticas) | `01-ui/` |
-| Servicio mock Docker (`/health`, `/info`) | **Hecho**, probado local y por túnel público | `05-mock-service/` |
-| Imágenes demo (241) | **Hechas** (simuladas, ver sección 7) | `01-ui/backend/seed/` |
-| Túnel ngrok con URL fija | **Pendiente:** ngrok instalado, falta el *authtoken* | `05-mock-service/run-tunnel.sh` |
-| PDF: análisis de defectos, modelos, arquitectura, redacción | **Lo escribe el equipo** con este README como base | secciones 3-6 |
-| Portada (nº de equipo, integrantes, URL, credenciales) | Placeholder | `report/cover.md` |
-
-## 2. Cómo correrlo
-
-**Un solo clic en Windows:** abre [`iniciar-todo.bat`](iniciar-todo.bat) para levantar Docker (`05-mock-service`), la UI (`01-ui`) y el túnel público automáticamente (y [`detener-todo.bat`](detener-todo.bat) para apagar todo). También hay lanzadores individuales en `01-ui\iniciar-ui.bat`, `05-mock-service\iniciar-mock-docker.bat`, `05-mock-service\iniciar-tunel.bat` e `iniciar-tunel-backup.bat`.
-
-```bash
-# UI (un solo proceso: API + SPA)         ->  http://127.0.0.1:8100
-./01-ui/run.sh
-#   usuarios demo:  yo / yo                         (acceso rápido, administrador)
-#                   admin / Planta-Admin-2026       (puede iniciar/detener el simulador)
-#                   operador / Planta-Operador-2026
-# Desarrollo con recarga: backend `uv run uvicorn app.main:app --port 8100`; frontend `pnpm dev` (http://localhost:5173, proxy a 8100)
-
-# Servicio mock (Docker) + túnel         ->  ver 05-mock-service/README.md
-cd 05-mock-service && cp .env.example .env && docker compose up --build -d
-```
-
-Requisitos: Docker Desktop con integración WSL, `uv`, Node 24 + `pnpm`. Los datos de la UI se regeneran borrando `01-ui/backend/data/`.
-
-## 3. Mapa del PDF: qué escribir y qué evidencia ya existe
-
-| Req. | Pts | Qué debe decir el PDF | Evidencia / material en este repo |
-|---|---|---|---|
-| 4. Defectos e imágenes | 25 | Tabla de 8 filas + protocolo de captura | Sección 4 (propuesta inicial argumentada) |
-| 1. UI | 20 | Auth, tiempo real, 3 estaciones, historial, justificación web | Sección 5 + `01-ui/screenshots/` |
-| 3. Modelos | 20 | ≥ 3 candidatos con **referencias reales** | Sección 6 (solo orientación; **hay que investigar y citar**) |
-| 2. Arquitectura | 15 | Diagrama, servicios justificados, cámara/iluminación/soporte | Sección 6 (diagrama base) |
-| 5. Docker + túnel | 15 | Dockerfile, comando, capturas 200/401, **en vivo** | `05-mock-service/` |
-| Calidad | 5 | Claridad, capturas legibles, referencias | |
-
-Criterio central que se califica: **decidir y justificar cada punto** (CV 2D / CV con captura especial / instrumento). "Todo con CV" o "todo con YOLO" cuenta como análisis incompleto.
-
-## 4. Req. 4 · Los 8 puntos de Montaje (PC10)
-
-La columna *Viabilidad* de la tabla del PDF. **Es una propuesta inicial; el equipo debe discutirla y ajustarla.** El mismo catálogo está cargado en la UI (`01-ui/backend/app/catalog.py`), así que si cambian algo aquí, cámbienlo también ahí.
-
-| Punto | Viabilidad | Tarea ML | Por qué / qué captura necesita | Alternativa si no es CV |
-|---|---|---|---|---|
-| Largo fuera de tolerancia | **Captura especial** | Medición (segmentación de la hoja + conversión píxel→mm) | Una foto sola no da milímetros: hace falta vista cenital, cámara fija a distancia conocida, **referencia de escala** y calibración. Precisión limitada por resolución: con ~2.5 px/mm en la demo, 1 px ≈ 0.4 mm. | Regla / galga |
-| Ancho fuera de tolerancia | **Captura especial** | Medición en una sección fija de la hoja | Misma captura que el largo; se mide en una sección fija (la demo usa x = 700 px). Contraste de fondo para segmentar bien el borde. | Calibrador |
-| Espesor fuera de medida | **Instrumento** | No aplica | Es la dimensión en el eje de la cámara: desde arriba no se ve. Solo con vista de perfil + óptica telecéntrica sería posible, y no compensa para una tolerancia de décimas de mm. | Calibrador/micrómetro; la UI lo registra con el formulario "Registro por instrumento" |
-| Mal acabado | **CV en foto 2D** (iluminación difusa) | Detección de anomalías (p. ej. enfoques tipo PatchCore) o segmentación, según cómo se defina | Aplica a **cuchilla y cacha**. Hoja: rayaduras, mellas/rebabas en el filo, picaduras con óxido, golpes, pulido irregular. Cacha: astillas, lijado burdo. Hay que **definir qué es "mal acabado"** con IMACASA. Pocos ejemplos defectuosos → anomalías entrenadas solo con piezas OK. | — |
-| Mal ajuste | **Captura especial** | Detección / medición de la holgura | Holgura en la unión hoja-cacha: requiere vista cercana y luz controlada (a veces lateral) para ver la rendija. | Galga de espesores |
-| Mal remachado | **CV en foto 2D** (alta resolución) | Detección de remaches + clasificación del recorte | Remache pequeño (≈ 17 px en la demo): hace falta resolución suficiente, mejor 2 etapas (localizar 3 remaches → clasificar cada recorte). | — |
-| Remaches con óxido | **CV en foto 2D** | Clasificación sobre recorte (puede compartir etapa con "mal remachado") | Es color/textura; visible en 2D. Cuidado con confundir óxido con sombras/madera: iluminación difusa y balance de blancos fijo. | — |
-| Desface de cacha | **Captura especial** | Medición geométrica (ángulo/desplazamiento respecto al eje de la hoja) | Es geometría, no apariencia: vista cenital calibrada; si el desface es en altura, vista de perfil. **Compartido con PC12 Inyectado.** | Galga / plantilla |
-
-**Un mismo modelo cubre varios puntos** (el enunciado pide decirlo): un detector/segmentador de piezas y remaches sirve para largo, ancho, desface, mal remachado y óxido (con distintos "cabezales"); la detección de anomalías cubre mal acabado.
-
-### Número de imágenes (solo los puntos resolubles con CV)
-
-Plantilla de razonamiento y **cifras iniciales a validar**. Factores: variabilidad visual (madera, lote de acero, iluminación), tamaño del defecto, desbalance (en planta el defecto es raro: la demo usa ~13 % en PC10), aumentación y división train/val/test.
-
-| Punto | Sin defecto | Con defecto | Razonamiento breve |
-|---|---|---|---|
-| Remaches con óxido (recortes) | 800 | 400 | Clasificación binaria sobre recortes; 3 remaches por machete multiplican los recortes: ~150 machetes × 3 × 2 tomas. Aumentación suave (brillo, rotación ±5°); **no** cambiar color. |
-| Mal remachado (recortes) | 800 | 300 | Defecto más raro y variado (grieta, descentrado, cabeza deformada): se compensa con más negativos y aumentación geométrica. |
-| Mal acabado | 600 | 150 | Detección de anomalías entrena solo con OK; los defectuosos se usan para validar/test, no para entrenar. |
-| Largo / Ancho / Desface / Mal ajuste | 300 | 120 c/u | Son mediciones: se valida precisión contra instrumento, no se "entrena" una clase. Hacen falta machetes con valores repartidos **dentro y fuera** de tolerancia (si todos son buenos no se puede validar). |
-
-División sugerida **por machete físico, no por imagen** (70/15/15), para que fotos del mismo machete no caigan en train y test a la vez. Protocolo de captura a describir: vista cenital + una vista cercana de la unión cacha/hoja; fondo mate de contraste; difusor/domo sin reflejos; **referencia de escala** visible en cada foto; 2-3 posiciones/orientaciones por machete. Machetes necesarios ≈ `imágenes objetivo / (vistas por machete × tomas)`; con 150 machetes y ~6 tomas útiles salen ~900 imágenes/vista. Inclúyanlo como fórmula con sus números.
-
-## 5. Req. 1 · UI (lo ya construido)
-
-**Web, no app.** Criterios concretos para el PDF: *quién* (operadores en la estación y supervisores/ingeniería), *dónde* (PC o tableta fijos en cada estación PC08/PC10/PC12, y consulta ocasional desde oficina o celular), *con qué dispositivo* (mezcla no controlada: Windows de planta, tabletas, móviles), *despliegue* (un solo servidor, sin instalar ni actualizar en 3 estaciones), *tiempo real* (SSE sobre HTTP, atraviesa proxys y túneles sin configuración) y *costo de mantenimiento*. Una app nativa solo se justificaría con hardware local (p. ej. la cámara en el mismo equipo), que aquí va en un servicio de captura aparte.
-
-Lo que implementa (`01-ui/`):
-- **Login** usuario/contraseña (Argon2 + JWT con expiración; mismo error para usuario inexistente y clave incorrecta). Roles `admin` y `operator`.
-- **Tablero general** de las 3 estaciones (piezas 24 h, % defectos, última pieza), defectos por día y estación, ranking de defectos, actividad en vivo.
-- **Vista en tiempo real por estación** (`/station/PC10`): imagen entrante con *bounding box*, veredicto **OK/Defecto**, tipo de defecto, **confianza**, medición contra tolerancia (largo, ancho, espesor), pieza, modelo y latencia. Botón Congelar/Volver a en vivo, indicador de conexión SSE.
-- **Historial filtrable** por estación, fecha, defecto, veredicto y pieza; filtros en la URL; paginación; detalle con imagen.
-- **Desface de cacha en dos estaciones:** es **un solo código** (`handle_misalignment`) compartido por PC10 y PC12. Filtrar por él muestra una **comparativa PC10 vs PC12**, y el detalle de cualquier registro muestra "mismo defecto en otra estación". Es lo que pide el enunciado.
-- **Registro por instrumento** (solo PC10): el espesor se mide con calibrador y se registra a mano; queda marcado como origen "Manual".
-- **Catálogo de defectos** con viabilidad por punto.
-- Tema oscuro/claro, responsive (móvil con barra inferior), estados vacío/carga/error, accesibilidad (foco visible, `aria-live`, enlace "saltar al contenido", `prefers-reduced-motion`).
-- Lo que **no** es real: la inferencia. Un simulador genera inspecciones (modelo `simulated-v0`) y elige imágenes del pool demo. Para el PDF digan que el contrato (`Inspection`) es el que recibiría el servicio de inferencia real.
-
-Capturas (generadas por `node 01-ui/tools/screenshots.mjs`, que también verifica el DOM, errores de consola y desbordes):
+**Ingeniería de la IA · Entrega 2 · Plan de desarrollo**
 
 | | |
 |---|---|
-| ![login](01-ui/screenshots/01-login.png) | ![dashboard](01-ui/screenshots/03-dashboard.png) |
-| ![PC10 defecto](01-ui/screenshots/04-station-pc10-defect.png) | ![PC10 ok](01-ui/screenshots/05-station-pc10-ok.png) |
-| ![desface comparativa](01-ui/screenshots/06-history-desface-compare.png) | ![detalle](01-ui/screenshots/07-history-detail-drawer.png) |
-| ![historial](01-ui/screenshots/08-history-filtered.png) | ![catálogo](01-ui/screenshots/09-catalog.png) |
-| ![claro](01-ui/screenshots/10-dashboard-light.png) | ![móvil](01-ui/screenshots/11-mobile-station.png) |
+| Equipo | Planta, número ⟨completar⟩ |
+| Integrantes | ⟨completar⟩ |
+| Repositorio | https://github.com/Orlen-07/PBL_IA |
+| URL del túnel | ⟨completar⟩ |
+| Credenciales (Basic) | ⟨completar SOLO en el PDF; no subir a GitHub⟩ |
 
-Error de login: `02-login-error.png`.
+## Resumen
 
-## 6. Req. 2 y 3 · Arquitectura y modelos
+Demo funcional que recibe la foto de un machete, responde **OK** o **DEFECTO** y encierra las regiones defectuosas. Incluye una API en Docker, interfaces web, integración continua y una demostración de despliegue canario sobre una flota simulada. El modelo ilustra el flujo: **no está validado para decidir solo en producción**.
 
-**Flujo propuesto (para el diagrama del PDF):**
+# 1. Alcance del detector: modo (b), detección y localización
+
+El sistema responde OK o DEFECTO y marca cada región defectuosa, sin decir de qué defecto se trata.
+
+**Justificación.** Las etiquetas actuales tienen una sola clase de defecto, `Falla`; las otras dos (`Cuchilla`, `Mango`) son partes de la pieza. Localizar ayuda a QA a revisar el punto señalado. Pasar al modo (c) exige reetiquetar por tipo de defecto y reunir suficientes ejemplos de cada uno.
+
+**Datos del demo:** 134 fotos, 92 con falla y 225 cajas de falla, sin iluminación controlada.
+
+## 1.1 Viabilidad por punto de inspección (propuesta)
+
+| Punto de PC10 | Enfoque propuesto |
+|---|---|
+| Mal acabado | Visión 2D con luz difusa |
+| Mal remachado | Visión 2D de alta resolución |
+| Remaches con óxido | Visión 2D sobre recorte |
+| Mal ajuste | Captura especial: vista cercana y luz lateral |
+| Desface de cacha | Medición geométrica calibrada (compartido con PC12) |
+| Largo fuera de tolerancia | Medición con cámara calibrada y escala |
+| Ancho fuera de tolerancia | Medición con cámara calibrada y escala |
+| Espesor | Instrumento (calibrador o micrómetro) |
+
+Largo, ancho, desface y espesor quedan **fuera del demo**. Un OK significa "no se vio una falla como las del entrenamiento", no "pieza conforme".
+
+# 2. Servicio de inferencia en Docker
+
+## 2.1 Endpoints
+
+| Endpoint | Autenticación | Función |
+|---|---|---|
+| `GET /health` | No | `{"status":"ok"}` |
+| `GET /info` | Sí | Equipo, estación, modo, modelo, versión, versión de datos, timestamp |
+| `POST /predict` (campo `file`) | Sí | Veredicto, confianza, cajas, tamaño y tiempo |
+| `POST /feedback` | Sí | QA confirma o corrige un veredicto |
+| `GET /stats`, `GET /history` | Sí | Indicadores e historial |
+
+Autenticación Basic o Bearer. El servicio se publica con un túnel (ngrok; cloudflared de respaldo).
+
+## 2.2 Cómo ejecutarlo
+
+```bash
+git clone https://github.com/Orlen-07/PBL_IA.git
+cd PBL_IA/05-mock-service
+cp .env.example .env            # cambiar las claves
+docker compose up --build -d    # interfaz en http://127.0.0.1:8000
+./run-tunnel.sh                 # URL pública
+```
+
+Interfaz de planta (opcional), desde la raíz y con el servicio ya levantado: `bash 01-ui/run.sh` → http://127.0.0.1:8100
+
+## 2.3 Prueba del contrato
+
+```bash
+curl -i https://<url>/health                                   # 200
+curl -i https://<url>/info                                     # 401
+curl -i -u <cred> https://<url>/info                           # 200
+curl -i -u <cred> -F "file=@examples/defecto_1.jpeg" https://<url>/predict
+```
+
+> 📷 **CAPTURA 1:** `/health` (200) e `/info` sin credenciales (401), por la URL pública.
+
+> 📷 **CAPTURA 2:** `/info` con credenciales (200), ocultando la clave.
+
+> 📷 **CAPTURA 3:** `/predict` con su respuesta JSON.
+
+# 3. Demo del modelo de visión
+
+## 3.1 Pipeline
+
+1. **Entrada:** validación del archivo (máximo 10 MB), orientación EXIF y conversión a RGB.
+2. **Preproceso:** escalado con relleno a 960 px.
+3. **Modelo:** YOLOv8n ajustado, 100 épocas [1].
+4. **Postproceso:** supresión de no máximos, solo cajas `Falla`, umbral 0.25 y solo las que caen (al menos 50 %) sobre una `Cuchilla` o un `Mango` detectado; si no se detecta ninguna parte, se conservan todas.
+5. **Respuesta:** DEFECTO si queda al menos una caja. `confidence` es el mayor puntaje; si es OK, 1 menos el mayor puntaje bajo el umbral. No es una probabilidad calibrada.
+
+## 3.2 Comparación YOLOv8n y YOLO11n
+
+Promedio de 3 semillas, partición 70/30; matriz de confusión sumada (134 predicciones), umbral 0.25.
+
+| Métrica | YOLOv8n | YOLO11n |
+|---|---|---|
+| AUROC por imagen | 0.909 ± 0.037 | 0.913 ± 0.049 |
+| Recall | **0.86** | 0.73 |
+| Falsas alarmas sobre piezas sin falla | 0.21 | **0.09** |
+| TP / FP / FN / TN | 79 / 9 / 13 / 33 | 67 / 4 / 25 / 38 |
+| mAP50 de `Falla` | 0.465 ± 0.197 | 0.458 ± 0.148 |
+
+![Comparación de modelos](report/figures/comparacion.png)
+
+**Decisión: YOLOv8n.** AUROC y mAP50 son equivalentes dentro de la variación. Con el umbral fijado, YOLOv8n deja escapar menos defectos (13 contra 25), y en calidad un defecto que pasa cuesta más que una revisión extra. Parte de la diferencia es el punto de operación: YOLO11n con umbral 0.10 alcanza recall 0.87 y falsas alarmas 0.26.
+
+Otros experimentos con YOLO11n, evaluados con particiones por grupo, se conservan como evidencia en [`experimentos/camila/`](experimentos/camila/). No son comparables directamente con la tabla anterior.
+
+**Limitaciones:** la partición fue por foto y no por machete, así que las cifras pueden ser optimistas; no hay conjunto de prueba independiente; las métricas no se midieron sobre el peso final desplegado; la localización es débil; las cifras de esta tabla se midieron antes del filtro de partes del postproceso.
+
+## 3.3 Ejemplos reales del servicio
+
+### Caso con defecto
+
+![Defecto detectado](report/figures/defecto_1_cajas.jpg)
+
+```json
+{"verdict":"DEFECTO","confidence":0.7768,"mode":"b",
+ "detections":[{"bbox":[359,475,80,101],"score":0.7768},
+               {"bbox":[325,688,95,105],"score":0.762}],
+ "image_size":[900,1600],"inference_ms":172.9}
+```
+
+Marca las dos perforaciones dañadas de la cacha de madera.
+
+### Caso OK
+
+![Pieza sin falla detectada](report/figures/ok_1_cajas.jpg)
+
+```json
+{"verdict":"OK","confidence":1.0,"mode":"b","detections":[],
+ "image_size":[1200,1600],"inference_ms":200.1}
+```
+
+### Caso donde el demo falla
+
+![Falsas alarmas en el fondo](report/figures/falla_1_cajas.jpg)
+
+```json
+{"verdict":"DEFECTO","confidence":0.7152,"mode":"b",
+ "detections":[{"bbox":[466,166,45,40],"score":0.7152},
+               {"bbox":[366,798,29,27],"score":0.4728},
+               {"bbox":[317,203,32,29],"score":0.4296},
+               {"bbox":[495,1372,58,57],"score":0.4249},
+               {"bbox":[426,639,40,35],"score":0.3003}],
+ "image_size":[1200,1600],"inference_ms":253.9}
+```
+
+Cuatro de las cinco cajas están sobre **agujeros del estante**, no sobre el machete. **Causas probables:** los agujeros oscuros se parecen a una perforación o cavidad, el fondo no está controlado, hay pocas fotos y el sistema no exige que la falla esté dentro de la pieza. **Mejoras:** el postproceso ya descarta las cajas `Falla` que no caen sobre una `Cuchilla` o un `Mango` (este ejemplo se generó antes del filtro y su efecto se mide con `scripts/eval_part_filter.py`). Quedan por hacer: fondo mate uniforme e imágenes de fondo sin falla al entrenar.
+
+# 4. Demostración en interfaz
+
+## 4.1 Inspección (puerto 8000)
+
+> 📷 **CAPTURA 4:** pantalla de acceso.
+
+> 📷 **CAPTURA 5:** "Inspeccionar" con una pieza y sus cajas.
+
+> 📷 **CAPTURA 6:** "Historial".
+
+> 📷 **CAPTURA 7:** "Indicadores".
+
+> 📷 **CAPTURA 8:** "Modelo".
+
+## 4.2 Interfaz de planta (puerto 8100)
+
+PC10 usa el modelo real; PC08 y PC12 son simulados.
+
+> 📷 **CAPTURA 9:** tablero de las tres estaciones.
+
+# 5. Implementación en planta
+
+**Enfoque:** cabina fija fuera de línea en PC10. Para la primera fase se descarta la estación sobre banda (obliga a sincronizar el disparo y controlar vibración) y la app móvil (no controla luz ni distancia).
+
+```mermaid
+flowchart TB
+  QA[Operario de QA] -->|1. coloca la pieza| CUNA
+  subgraph CABINA[Cabina opaca]
+    CAM[Cámara cenital] --- LUZ[Luz difusa y rasante]
+    CUNA[Cuna con topes y regla de escala]
+  end
+  BTN[Botón o pedal] -->|2. dispara| CAM
+  CAM -->|3. imagen por cable| EDGE[Mini PC con Docker /predict]
+  EDGE -->|4. veredicto y cajas| MON[Monitor OK o DEFECTO]
+  MON -->|5. QA confirma o corrige| QA
+  EDGE --> SRV[(Historial)]
+```
+
+| Aspecto | Propuesta |
+|---|---|
+| Quién opera | Personal de QA |
+| Dónde | Puesto fijo junto a PC10, fuera de la línea |
+| Captura | Cara A, voltear, cara B y una vista de canto para la cacha |
+| Veredicto | Texto y color, legible a 2 m; DEFECTO si lo es cualquier vista |
+| Conexión | Cámara por cable al mini PC, que ejecuta el servicio |
+| Ergonomía | Cuna a la altura del codo y pedal para tener las manos libres |
+| Contingencia | Si el servicio no responde, QA inspecciona a mano y lo registra |
+
+# 6. Arquitectura e integración de las 3 estaciones
 
 ```mermaid
 flowchart LR
-  CAM[Cámara industrial\nobturador global] --> CAP[Equipo de captura\nen la estación]
-  CAP -->|HTTPS + imagen| API[API de inferencia]
-  API --> MODEL[Modelo CV]
-  MODEL --> DB[(Base de datos\nveredicto, defecto, confianza)]
-  API --> STORE[(Almacenamiento\nde imágenes)]
-  DB --> UI[UI web\nSSE tiempo real]
-  STORE --> UI
+  subgraph PC08[PC08 Enderezado]
+    C1[Cámara] --> E1[Nodo edge /predict]
+  end
+  subgraph PC10[PC10 Montaje]
+    C2[Cámara] --> E2[Nodo edge /predict]
+  end
+  subgraph PC12[PC12 Inyectado]
+    C3[Cámara] --> E3[Nodo edge /predict]
+  end
+  E1 & E2 & E3 --> S[(Servidor de planta: resultados, imágenes, registro)]
+  S --> UI[Tablero e historial]
+  UI --> QA[QA confirma o corrige]
+  QA --> S
+  S --> T[Reentrenamiento y compuerta]
+  T --> E1 & E2 & E3
 ```
 
-Lo que **está implementado como demo**: simulador → inspecciones en SQLite → API FastAPI → SSE → React. La cámara y el modelo se sustituyen por el simulador. Para el PDF elijan y justifiquen servicios de producción (por ejemplo PostgreSQL en vez de SQLite, almacenamiento tipo S3/MinIO para imágenes, cómputo en el borde vs nube según latencia y ancho de banda, túnel/VPN). Son decisiones del equipo: cada una necesita un *porqué*.
+Las tres estaciones comparten el contrato `/predict` y cambian el modelo y la configuración. El desface de cacha usa lógica común en PC10 y PC12.
 
-**Captura en planta (concepto):** los puntos con *captura especial* (largo, ancho, mal ajuste, desface) definen la propuesta: cámara **de área** con **obturador global** (pieza en movimiento sobre banda; el obturador rodante deforma), resolución derivada del requisito (para ~0.3 mm de precisión sobre ~600 mm de campo hacen falta ≳ 2000 px de ancho útil; calculen y citen), iluminación difusa/domo estable, fondo mate de contraste, **referencia de escala** fija en el soporte y soporte rígido a distancia constante. *Cámara lineal* es la alternativa si la pieza pasa a velocidad constante. Hay que **investigar y citar modelos de cámara reales**; la cámara no se diseña. El soporte sí se bosqueja.
+| Componente | Estado |
+|---|---|
+| Servicio de inferencia PC10 | Implementado |
+| Interfaz de planta conectada a PC10 | Implementado |
+| PC08 y PC12 | Simulados |
+| Flota y despliegue canario | Demostración con 10 máquinas simuladas |
+| Servidor central con PostgreSQL y almacenamiento de imágenes | Propuesto |
 
-**Modelos (≥ 3 con referencia, tamaño, latencia, tarea; elegir uno):** el criterio es la *tarea* de cada punto. Familias a investigar, **sin afirmar cifras hasta leer la fuente**:
-- Detección (YOLO y variantes recientes, RT-DETR) para remaches y piezas.
-- Detección de anomalías sin defectos etiquetados (PatchCore / familia Anomalib, EfficientAD) para mal acabado.
-- Segmentación (SAM / modelos de segmentación ligeros) para aislar hoja y cacha antes de medir.
-- Clasificación sobre recortes (backbones ligeros preentrenados) para óxido.
-Cada candidato debe traer su artículo/model card/benchmark industrial (p. ej. MVTec AD) y mencionar qué puntos cubre.
+# 7. Prácticas de MLOps
 
-## 7. Imágenes demo: cómo se hicieron y qué no son
+## 7.1 CI/CD
 
-No hay fotos reales de planta. El pool (`01-ui/backend/seed/`, 224 JPEG 1200×432, manifiesto con *bbox* y verdad de terreno) se generó **a partir de la foto de catálogo del Classic 980 de IMACASA** (tienen convenio con ellos):
+El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en cada push: linter del servicio (ruff), pruebas del contrato, postproceso, ONNX, agente y reglas de flota; construye la imagen, prueba `/predict` con el modelo real, prueba el backend y compila la interfaz.
 
-- **Deterministas (largo, ancho, desface, mal ajuste, OK):** se manipula la geometría de la foto real, así que el *bbox* y los milímetros son exactos por construcción.
-- **Difusión local (óxido en remaches, mal remachado, mal acabado en cacha):** Z-Image Turbo (`ia-local`, img2img) sobre un **recorte**; el resto del machete sigue siendo la foto real. Se descartaron los parches que deformaban la silueta.
-- **Daño en la cuchilla (mal acabado, 25 de las 33 imágenes de ese defecto):** rayaduras profundas, filo con mellas y rebabas, picaduras con óxido, golpe/raspón y pulido irregular. Son procedurales porque la difusión sobre la hoja salió poco realista y se rechazó. El tipo de daño queda en `notes` y en `truth.note` del manifiesto.
-- **Procedurales (PC08 y PC12):** datos de relleno para las estaciones de otros subgrupos.
-- Referencia de escala (barra de 100 mm), fondo, luz, ruido y pequeñas rotaciones simuladas.
+> 📷 **CAPTURA 10:** ejecución del CI en verde en GitHub Actions.
 
-Importante para el PDF: **son material de demostración simulado, no datos de entrenamiento ni evidencia de rendimiento.** Regenerar: `cd 01-ui/assets-gen && uv run python build_seed.py` (la parte de difusión corre con el entorno de `ia-local`, ver docstring de `diffusion.py`; `data/` no se versiona).
+**Despliegue sin caída (propuesto):** dos contenedores (azul y verde) detrás de un proxy. Se levanta la versión nueva en paralelo, se ejecuta `smoke_test.py`, se cambia el destino y se conserva la anterior para volver. El demo usa un solo contenedor, así que reiniciarlo interrumpe unos segundos.
 
-## 8. Estructura
+## 7.2 Versionado y reproducibilidad
 
+- `03-models/registry.json` guarda versión, SHA-256 del peso, versión de datos y parámetros.
+- Cada predicción queda en `predictions.jsonl` con `request_id`, hash de la imagen, versión de modelo y de datos.
+- La versión de datos es un hash del contenido (fotos, etiquetas y `classes.txt`), calculado con `scripts/data_version.py`.
+- Los modelos pueden exportarse a ONNX [7] con un archivo de configuración (clases, resolución, umbrales y versión). Los paquetes de la demo no se versionan en Git.
+- **Pendiente:** DVC para datos [2] y registro de modelos de MLflow [3].
+
+## 7.3 Política de reentrenamiento
+
+**Disparador (lo primero que ocurra):** 200 piezas nuevas confirmadas; PSI de confianza mayor que 0.2 (`scripts/drift.py`); desacuerdo de QA mayor que 10 % en una semana; cambio de producto, cacha o iluminación; o revisión trimestral.
+
+**Datos:** QA confirma el veredicto (`/feedback`) y un etiquetador corrige las cajas de los errores. Todas las fotos de un machete van a una sola partición. El conjunto de prueba se congela y no se usa para entrenar ni para elegir el umbral.
+
+**Compuerta champion/challenger (propuesta para producción, `scripts/gate.py`):** mismo conjunto de prueba; recall ≥ 0.90 y no menor que el del modelo actual; falsas alarmas ≤ máximo(0.20, actual); mAP50 no baja más de 0.02. El modelo actual **no alcanza** el recall 0.90 en la evaluación de la sección 3.2.
+
+**Rollback:** volver a la versión anterior del registro, restaurar su peso y reiniciar.
+
+**Monitoreo:** confianza por pieza, tasa de defecto, piezas con puntaje entre 0.10 y 0.50 marcadas para revisión y desacuerdos de QA. Además, el servicio marca al azar el 5 % de los OK para auditoría de QA (`AUDIT_RATE`, cabecera `X-Audit`), porque un defecto no visto no genera alerta.
+
+## 7.4 Demostración de despliegue canario (puerto 9000)
+
+Un servidor central reparte versiones a 10 máquinas simuladas; una de ellas (10 %) es canario.
+
+- **Compuerta de la demo:** rechaza la candidata si baja el recall por foto, baja el recall de cajas más de 0.02, si las falsas alarmas superan el mayor entre 0.20 y las del modelo en producción, o si supera 1000 ms (p95) o 1024 MB.
+- **Telemetría:** piezas, tasa de rechazo, confianza y tiempo de inferencia.
+- **Rollback automático:** con al menos 30 piezas por grupo, si la tasa de rechazo difiere más de 20 puntos, la confianza cae más de 0.15 o el tiempo supera 1.5 veces; también si el canario no puede cargar el modelo.
+
+| Medición de la compuerta (134 fotos) | YOLOv8n | YOLO11n |
+|---|---|---|
+| Recall por foto | 94.6 % | 89.1 % |
+| Recall de cajas | 88.9 % | 82.2 % |
+| Falsas alarmas | 9.5 % | 9.5 % |
+| Latencia p95 | 171 ms | 112 ms |
+| Memoria máxima | 214 MB | 236 MB |
+
+> **Estas cifras no miden el desempeño real:** el conjunto no es independiente (probablemente incluye fotos de entrenamiento) y se midieron antes del filtro de partes. Sirven para mostrar cómo decide la compuerta.
+
+El modelo defectuoso de la demo se creó **a propósito** (umbral 0.99). El simulador usa las fotos de `examples/`.
+
+```bash
+sudo bash 06-central/demo.sh up    # http://127.0.0.1:9000
 ```
-01-ui/{backend,frontend,assets-gen,tools,screenshots}   UI completa e imágenes
-05-mock-service/                                        Docker + túnel + evidencia
-02-architecture, 03-models, 04-defects-analysis         vacías: material para el PDF
-report/cover.md                                         portada (placeholder)
-.claude/skills/                                         skills de diseño usados en la UI
-```
 
-Los skills de diseño (`frontend-design`, `ui-design-brain`, `make-interfaces-feel-better`, `web-design-guidelines`, `impeccable` sin su binario) están en `.claude/skills/`; se descartó Taste Skill (40 MB, hook `Stop`, orientado a landings).
+La preparación (exportar a ONNX, medir y construir imágenes) está en [`06-central/README.md`](06-central/README.md).
 
-## 9. Por confirmar / supuestos
+> 📷 **CAPTURA 11:** panel con las 10 máquinas.
 
-1. **Nominales y tolerancias son supuestos:** largo 560 mm ±5, ancho de hoja ~45.5 mm ±2, espesor 3.5 mm ±0.3. Pedir la ficha técnica real de IMACASA y corregir `common.py` (generador) y el formulario de espesor.
-2. Definición exacta de **"mal acabado"** y de **"mal ajuste"** con IMACASA.
-3. Viabilidad de la sección 4 (propuesta inicial).
-4. **Authtoken de ngrok** y que el dominio fijo no esté ocupado por otro proyecto.
-5. Número de equipo, integrantes, URL y credenciales finales (`report/cover.md`); repetir las capturas del servicio con la URL/token definitivos.
-6. Las **credenciales demo de la UI** son para el checkpoint; cambiarlas por variables de entorno (`DEMO_*_PASSWORD`, `JWT_SECRET`) en cualquier despliegue compartido. Las imágenes se sirven sin autenticar (demo); en producción irían con URL firmada.
+> 📷 **CAPTURA 12:** la compuerta rechaza YOLO11n.
+
+> 📷 **CAPTURA 13:** canario activo en una máquina.
+
+> 📷 **CAPTURA 14:** aviso de rollback automático e historial de eventos.
+
+# 8. Plan de desarrollo a 6 meses
+
+| Mes | Fase | Entregables | Criterio de salida |
+|---|---|---|---|
+| 1 | Definición | Catálogo de defectos con muestras límite, tolerancias, protocolo de captura | Firmado por Calidad |
+| 2 | Montaje de captura | Cabina, cámara, luz, calibración, ID de machetes | Fotos repetibles |
+| 3 | Datos | Etiquetado con doble revisión en una muestra, DVC, flujo con Label Studio | Meta de datos de fase 1 y prueba congelada |
+| 4 | Modelo v3 | Comparar detector y detección de anomalías [4][5]; medición geométrica | Recall ≥ 0.90 en prueba fija |
+| 5 | Piloto en sombra | El sistema opina y QA decide; monitoreo | 4 semanas con desacuerdo medido |
+| 6 | Producción asistida | Servidor, despliegue azul/verde, capacitación, manual | Aceptación de IMACASA |
+
+## 8.1 Del demo a producción
+
+- **Demo (hoy):** muestra el flujo completo.
+- **Piloto:** el sistema opina y QA decide.
+- **Producción asistida:** solo después de superar la compuerta en el piloto. El sistema no rechaza piezas por sí solo antes de eso.
+
+## 8.2 Hardware (rangos estimados, por cotizar)
+
+| Componente | Recomendación | Rango USD |
+|---|---|---|
+| Cámara | Industrial de 5 a 12 MP, obturador global, lente fijo | 300–900 |
+| Iluminación | Domo o barras difusas más luz rasante | 150–600 |
+| Cabina, cuna, regla, pedal | Perfil de aluminio y paneles opacos | 150–400 |
+| Cómputo edge | Mini PC x86 de 16 GB o Jetson Orin Nano | 300–800 |
+| Monitor | 21 a 24 pulgadas | 100–200 |
+
+**Infraestructura:** inferencia en el edge (funciona sin internet y las imágenes no salen de planta), servidor de planta para historial y registro, y GPU alquilada o bajo demanda para entrenar. Herramientas: GitHub Actions, Docker, ONNX Runtime, DVC y MLflow.
+
+## 8.3 Qué se necesita de IMACASA
+
+Acceso a la línea, a un punto eléctrico y de red; machetes buenos y defectuosos (incluidos los rechazados); un inspector de 2 a 4 horas por semana; tolerancias y muestras límite; permiso de uso de las imágenes; y un responsable de TI.
+
+## 8.4 Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+|---|---|
+| Pocos defectos reales | Guardar rechazos; anomalías entrenadas con piezas OK |
+| Reflejos y cambios de luz | Cabina opaca, luz difusa, exposición fija |
+| Criterios distintos entre inspectores | Muestras límite y doble etiquetado |
+| Defecto no detectado | QA decide en el piloto; auditoría de OK |
+| Cambio de producto o cacha | Detectar drift y recolectar antes de activar |
+| Licencia AGPL-3.0 de Ultralytics [1] | Decidir antes del piloto: licencia comercial u otro detector |
+| Falla del túnel o del equipo | Operación local e inspección manual de respaldo |
+
+## 8.5 Siguientes pasos y mejoras futuras
+
+- Separar `Falla` en clases (modo c).
+- Probar recortes o más resolución para defectos pequeños.
+- Añadir imágenes sin falla y partir los datos por machete.
+- Anomalías para mal acabado; segmentación y calibración para medidas.
+- **Captura y Label Studio (no implementado):** seleccionar piezas dudosas o corregidas, etiquetarlas, crear una nueva versión del dataset, reentrenar y pasar por la compuerta.
+
+# 9. Datos necesarios para producción
+
+Como referencia, MVTec AD usa del orden de cientos de imágenes buenas por categoría [4] y Ultralytics recomienda al menos 1500 imágenes y 10 000 instancias por clase [6]. Con captura controlada se propone empezar por debajo de esa recomendación y crecer según las curvas de aprendizaje. Son estimaciones por validar.
+
+| Punto | Imágenes OK | Con defecto | Machetes OK / defectuosos | Split | Argumento |
+|---|---|---|---|---|---|
+| Mal acabado | 900 | 450 | 300 / 150 | 70/15/15 | Muy variable en forma y material |
+| Mal remachado | 900 | 600 | 300 / 200 | 70/15/15 | Pequeño y con varias formas |
+| Remaches con óxido | 600 | 450 | 200 / 150 | 70/15/15 | Color y textura; se confunde con sombras |
+| Mal ajuste | 900 | 600 | 300 / 200 | 70/15/15 | Rendija fina en canto: peor caso |
+| Desface de cacha | 300 | 150 | 100 / 50 | 0/30/70 | Medición: se calibra y valida |
+| Largo fuera de tolerancia | 150 | 90 | 50 / 30 | 0/30/70 | Medición contra instrumento |
+| Ancho fuera de tolerancia | 150 | 90 | 50 / 30 | 0/30/70 | Medición contra instrumento |
+| Espesor | — | — | — | — | Instrumento |
+
+**Conversión:** machetes = imágenes / 3 tomas útiles por machete y punto. Un machete puede servir para varios puntos, así que las filas no se suman sin descontar repetidos; como mínimo harían falta 500 machetes distintos, si los OK se comparten y hay suficientes defectuosos. En mediciones, 0/30/70 significa nada para entrenar, 30 % para calibrar y 70 % para probar. La partición es **por machete físico**.
+
+# 10. Estructura del repositorio
+
+| Carpeta | Contenido |
+|---|---|
+| `01-ui/` | Interfaz de planta con las tres estaciones |
+| `03-models/` | Peso, registro y evaluación |
+| `05-mock-service/` | API, interfaz de inspección, Docker, túnel y pruebas |
+| `06-central/` | Servidor de flota, compuerta, rollback y panel |
+| `examples/` | Imágenes para la prueba en vivo |
+| `experimentos/camila/` | Evidencia de otros modelos probados |
+| `report/` | Figuras |
+| `.github/workflows/` | Integración continua |
+
+# Referencias
+
+[1] G. Jocher, A. Chaurasia y J. Qiu, "Ultralytics YOLO", 2023. https://github.com/ultralytics/ultralytics
+
+[2] Iterative, "DVC: Data Version Control". https://dvc.org/doc
+
+[3] MLflow, "MLflow Model Registry". https://mlflow.org/docs/latest/model-registry.html
+
+[4] P. Bergmann, M. Fauser, D. Sattlegger y C. Steger, "MVTec AD: A comprehensive real-world dataset for unsupervised anomaly detection", CVPR, 2019.
+
+[5] K. Roth et al., "Towards total recall in industrial anomaly detection", CVPR, 2022.
+
+[6] Ultralytics, "Tips for best training results". https://docs.ultralytics.com/yolov5/tutorials/tips_for_best_training_results
+
+[7] ONNX Runtime. https://onnxruntime.ai

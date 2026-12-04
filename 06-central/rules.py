@@ -1,5 +1,7 @@
 """Compuerta de calidad (antes del canario) y vigilancia del canario (después)."""
 
+MAX_FPR = 0.20  # mismo tope de falsas alarmas que 05-mock-service/scripts/gate.py
+
 
 def gate(production: dict | None, candidate: dict | None, max_p95_ms: float, max_mem_mb: float) -> list[str]:
     """Motivos de rechazo; lista vacía = puede pasar a canario."""
@@ -12,6 +14,11 @@ def gate(production: dict | None, candidate: dict | None, max_p95_ms: float, max
         why.append(f"recall por foto {candidate['recall']:.3f} < {production['recall']:.3f}")
     if candidate["box_recall"] < production["box_recall"] - 0.02:
         why.append(f"recall de cajas {candidate['box_recall']:.3f} < {production['box_recall']:.3f} - 0.02")
+    cand_fpr, prod_fpr = candidate.get("fpr"), production.get("fpr")
+    if cand_fpr is None or prod_fpr is None:
+        why.append("falta fpr en metrics.json (volver a ejecutar evaluate_package.py)")
+    elif cand_fpr > max(MAX_FPR, prod_fpr):
+        why.append(f"falsas alarmas {cand_fpr:.3f} > {max(MAX_FPR, prod_fpr):.3f}")
     if candidate["p95_ms"] > max_p95_ms:
         why.append(f"latencia p95 {candidate['p95_ms']:.0f} ms > {max_p95_ms:.0f}")
     if candidate["peak_mem_mb"] > max_mem_mb:

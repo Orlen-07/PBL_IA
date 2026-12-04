@@ -7,7 +7,7 @@
       "name": "yolov8n-falla",
       "file": "best.pt",
       "sha256": "45d521d32d6e39dd5f3c7b6583591e5aadd14dd0fc5fd0d1b444771471737b3e",
-      "data_version": "ds-5780ce9fb5eb",
+      "data_version": "ds-1492b3c2dc09",
       "trained": "2026-12-02",
       "ultralytics": "8.4.225",
       "imgsz": 960,

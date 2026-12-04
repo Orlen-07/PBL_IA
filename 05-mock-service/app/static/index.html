@@ -316,7 +316,7 @@ main{padding:0;max-width:none}
             <p class="error" id="resErr" hidden></p>
             <div class="stack" id="resOk" hidden>
               <div class="verdict" id="verdictBox"><b id="verdict"></b><span id="confText"></span><div class="bar" aria-hidden="true"><i id="confBar"></i></div></div>
-              <p class="notice" id="review" hidden><strong>Revisión manual recomendada</strong></p>
+              <p class="notice" id="review" hidden><strong id="reviewText">Revisión manual recomendada</strong></p>
               <div class="row" id="tags"></div>
             </div>
           </div>
@@ -566,7 +566,7 @@ async function checkHealth(){
 // Cada pieza cuenta una vez: pendiente de revisión; si no, QA y, si no hay, el servicio.
 const category=h=>h.review&&!h.qa?'rev':(h.qa||h.verdict)==='OK'?'ok':'bad';
 const toPiece=p=>({rid:p.request_id,t:Date.parse(p.ts),verdict:p.verdict,top:p.top_score,
-  conf:p.verdict==='OK'?1-p.top_score:p.top_score,review:!!p.needs_review,ms:p.inference_ms,n:p.n_detections,qa:p.qa});
+  conf:p.verdict==='OK'?1-p.top_score:p.top_score,review:!!(p.needs_review||p.audit),ms:p.inference_ms,n:p.n_detections,qa:p.qa});
 const dataError=msg=>document.querySelectorAll('[data-dataerr]').forEach(p=>{p.hidden=!msg;p.textContent=msg||''});
 async function loadData(){
   if(!auth)return paintData();
@@ -702,13 +702,15 @@ async function inspect(file,name){
     const fd=new FormData();fd.append('file',file,name);
     const r=await api('/predict',{method:'POST',body:fd});
     const d=await r.json(),dets=d.detections||[];
-    const piece={rid:r.headers.get('x-request-id'),review:r.headers.get('x-needs-review')==='1'};
+    const audit=r.headers.get('x-audit')==='1',
+      piece={rid:r.headers.get('x-request-id'),review:r.headers.get('x-needs-review')==='1'||audit};
     current={rid:piece.rid};
     const bad=d.verdict!=='OK';
     $('verdictBox').className='verdict'+(bad?' bad':'');
     $('verdict').textContent=bad?'DEFECTO':'OK';
     $('confText').textContent='Confianza '+pct(d.confidence);
     $('confBar').style.width=Math.round(d.confidence*100)+'%';
+    $('reviewText').textContent=audit?'Auditoría aleatoria: QA debe confirmar este OK':'Revisión manual recomendada';
     $('review').hidden=!piece.review;
     const version=r.headers.get('x-model-version');
     if(version&&!info)$('footVer').textContent='Modelo: '+version;

@@ -4,17 +4,34 @@ import threading
 from pathlib import Path
 
 DEFECT_CLASS = "Falla"  # "Cuchilla" y "Mango" son partes de la pieza, no defectos
+PART_CLASSES = ("Cuchilla", "Mango")
 CONF_FLOOR = 0.05
+PART_MIN_SCORE = 0.25   # una parte detectada con menos puntaje no cuenta como "la pieza"
+MIN_INSIDE = 0.5        # fracción mínima de la caja Falla que debe quedar dentro de una parte
 
 
-def postprocess(boxes, names, thr):
+def inside_fraction(box, part):
+    """Fracción del área de `box` (x1, y1, x2, y2) que cae dentro de `part`."""
+    w = min(box[2], part[2]) - max(box[0], part[0])
+    h = min(box[3], part[3]) - max(box[1], part[1])
+    area = (box[2] - box[0]) * (box[3] - box[1])
+    return max(0.0, w) * max(0.0, h) / area if area > 0 else 0.0
+
+
+def postprocess(boxes, names, thr, require_part=True):
     """boxes: [(x1, y1, x2, y2, score, class_id)] -> (veredicto, confianza, detecciones, score_max).
 
     La pieza es DEFECTO si hay al menos una caja de la clase "Falla" con score >= thr.
+    Con `require_part`, una caja Falla debe quedar (en su mayor parte) sobre una caja Cuchilla o Mango:
+    así se descartan las falsas alarmas del fondo (agujeros del estante). Si el modelo no detecta
+    ninguna parte, no hay con qué comparar y se conservan todas las cajas Falla.
     """
+    parts = [b[:4] for b in boxes if names[b[5]] in PART_CLASSES and b[4] >= PART_MIN_SCORE]
     dets, top = [], 0.0
     for x1, y1, x2, y2, score, cls in boxes:
         if names[cls] != DEFECT_CLASS:
+            continue
+        if require_part and parts and max(inside_fraction((x1, y1, x2, y2), p) for p in parts) < MIN_INSIDE:
             continue
         top = max(top, score)
         if score >= thr:

@@ -1,0 +1,11 @@
+flowchart TB
+  QA[Operario de QA] -->|1. coloca la pieza| CUNA
+  subgraph CABINA[Cabina opaca]
+    CAM[Cámara cenital] --- LUZ[Luz difusa y rasante]
+    CUNA[Cuna con topes y regla de escala]
+  end
+  BTN[Botón o pedal] -->|2. dispara| CAM
+  CAM -->|3. imagen por cable| EDGE[Mini PC con Docker /predict]
+  EDGE -->|4. veredicto y cajas| MON[Monitor OK o DEFECTO]
+  MON -->|5. QA confirma o corrige| QA
+  EDGE --> SRV[(Historial)]

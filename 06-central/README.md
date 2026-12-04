@@ -6,13 +6,14 @@ Todos los comandos se ejecutan desde la raíz del repo (Linux).
 Descomprime `results.zip` fuera del repo y ubica `modelo_yolo11n.pt`.
 
 ```bash
+DS=$(python3 05-mock-service/scripts/data_version.py /ruta/dataset_montaje)   # versión de datos por contenido
 docker build -t pc10-export -f 05-mock-service/Dockerfile.export 05-mock-service
 alias exp='docker run --rm --user $(id -u):$(id -g) -v "$PWD":/repo pc10-export'
-exp python 05-mock-service/scripts/export_onnx.py 03-models/best.pt 2.0.0 yolov8n-falla ds-5780ce9fb5eb 06-central/models
+exp python 05-mock-service/scripts/export_onnx.py 03-models/best.pt 2.0.0 yolov8n-falla "$DS" 06-central/models
 cp /ruta/a/modelo_yolo11n.pt 06-central/models/yolo11n.pt
-exp python 05-mock-service/scripts/export_onnx.py 06-central/models/yolo11n.pt 2.1.0 yolo11n-falla ds-5780ce9fb5eb 06-central/models
+exp python 05-mock-service/scripts/export_onnx.py 06-central/models/yolo11n.pt 2.1.0 yolo11n-falla "$DS" 06-central/models
 ```
-`ds-5780ce9fb5eb` supone que ambos pesos salieron del mismo dataset.
+`$DS` supone que ambos pesos salieron del mismo dataset (`dataset_montaje`).
 
 ## 2. Comprobar que ONNX responde igual que .pt
 ```bash
@@ -41,7 +42,9 @@ for v in 2.0.0 2.1.0; do
     python 06-central/evaluate_package.py 06-central/models/$v /golden
 done
 ```
-`canary V` se rechaza si la candidata baja el recall o excede `MAX_P95_MS` (1000) o `MAX_MEM_MB` (1024).
+`canary V` se rechaza si la candidata baja el recall, supera las falsas alarmas (`fpr` > máx(0.20, las de producción)) o excede `MAX_P95_MS` (1000) o `MAX_MEM_MB` (1024).
+
+Si cambia el postproceso (por ejemplo el filtro de partes), vuelve a ejecutar `evaluate_package.py` en cada paquete: un `metrics.json` anterior no incluye `fpr` o se midió con otro postproceso, y la compuerta lo rechaza o lo compara mal.
 
 ## 5. Telemetría y rollback automático
 `python3 06-central/make_faulty.py` crea la versión 9.9.9, defectuosa a propósito. Con la flota en 2.0.0:

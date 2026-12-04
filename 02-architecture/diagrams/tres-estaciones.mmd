@@ -1,0 +1,16 @@
+flowchart LR
+  subgraph PC08[PC08 Enderezado]
+    C1[Cámara] --> E1[Nodo edge /predict]
+  end
+  subgraph PC10[PC10 Montaje]
+    C2[Cámara] --> E2[Nodo edge /predict]
+  end
+  subgraph PC12[PC12 Inyectado]
+    C3[Cámara] --> E3[Nodo edge /predict]
+  end
+  E1 & E2 & E3 --> S[(Servidor de planta: resultados, imágenes, registro)]
+  S --> UI[Tablero e historial]
+  UI --> QA[QA confirma o corrige]
+  QA --> S
+  S --> T[Reentrenamiento y compuerta]
+  T --> E1 & E2 & E3
